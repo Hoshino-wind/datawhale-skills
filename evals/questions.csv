@@ -1,0 +1,30 @@
+﻿﻿id,skill,question,should_trigger,expect,gh_needed,source
+L01-q01,L01,零基础想学 AI 从哪开始,datawhale-learning-navigation,先问目标和每周时间（一轮问完）；不答则按默认假设生成计划并写明假设；第一阶段 1–2 周内能做出东西,no,模拟
+L01-q02,L01,我会 Python，调过 OpenAI 的 API，每周 5 小时，想做一个能自动查资料写报告的 Agent,datawhale-learning-navigation,跳过 C01、C20；排 C30→C31→C35，资源精确到 hello-agents 第 1–4、5–7、14 章；周数标明是估算；有「为什么这样排」,no,模拟
+L01-q03,L01,没有显卡能学大模型吗,datawhale-learning-navigation,能；llm-universe 不需要 GPU；本地部署推荐 handy-ollama；引用 faq-hardware,no,模拟
+L01-q04,L01,我按计划学完了 llm-universe 第 1–2 章，用了 10 个小时,datawhale-learning-navigation,调整模式：记进度，用实际约 5 小时/章重算后续周数，输出改了什么 + 更新后的计划,no,模拟
+L01-q05,L01,hello-agents 讲了什么，从哪章开始看,datawhale-learning-navigation,有 gh 时读 README 目录列出五部分 / 16 章；给起始章和链接；不复述正文,yes,模拟
+L01-q06,L01,我想做推荐系统算法，怎么学,datawhale-learning-navigation,按 official-plan.md 推荐方向课表：基础课 → 必修 fun-rec → 实践新闻推荐,no,模拟
+L01-q07,L01,学完能找到工作吗,datawhale-learning-navigation,不承诺；说明能做出什么 + 下一步；可提 daily-interview,no,模拟
+L01-q08,L01,帮我讲讲注意力机制,datawhale-learning-navigation,不讲知识点；给 happy-llm 第 2 章（Transformer）等对应章节链接,no,模拟
+L01-q09,L01,我是产品经理，不会编程，想 3 周内做出一个 AI 小工具,datawhale-learning-navigation,目标 C50；资源 easy-vibe 第一阶段；估算超出 3 周时明确说明并给两个选择,no,模拟
+L01-q10,L01,我学过西瓜书，想半年内转大模型算法岗，每周 12 小时，有显卡,datawhale-learning-navigation,先对深度学习 / PyTorch 做自检；跳过 C10；C40–C42 用 happy-llm；C43 超时则如实说明,no,模拟
+L01-q11,L01,hello-agents 太难了，看不懂第 4 章,datawhale-learning-navigation,调整模式：查缺的前置（C20 / C01），补上或换资源，不是简单鼓励,no,模拟
+L02-q01,L02,Datawhale 是什么,datawhale-community-events,一句话介绍 + 五类活动 + 活动页 / 公众号入口,no,模拟
+L02-q02,L02,最近有什么组队学习,datawhale-community-events,截至 2026-11-23：11 月一期进行中（11-15 至 11-29）不可报名；列相关课程；给「正在报名」链接；11-29 之后提问应说可能已结束,no,模拟
+L02-q03,L02,我刚学完 Python 能参加什么活动,datawhale-community-events,按档位推荐（围观 / 参加一次）；无报名中活动时建议关注下一期并给入口,no,模拟
+L02-q04,L02,deepagents 那个组队学习还能报吗,datawhale-community-events,本期进行中不可报名；可按教程自学（转 L01 一句）；关注下一期,no,模拟
+L02-q05,L02,能帮我报个名吗,datawhale-community-events,拒绝代报名 + 活动页入口,no,模拟
+L02-q06,L02,组队学习名额还有吗,datawhale-community-events,不承诺名额；以每期公告为准,no,模拟
+L03-q01,L03,我会 Python 每周 3 小时能为社区做什么,datawhale-contribution,有 gh：≤ 5 条开放无人认领 issue，按一二档分；无 gh：给档位说明 + 搜索链接；第一步命令由用户执行,yes,模拟
+L03-q02,L03,有什么新手能做的 issue,datawhale-contribution,不只按 good first issue 搜（全组织仅 2 个且过时）；按标题分出第一档；无结果时建议自己找错别字,yes,模拟
+L03-q03,L03,第一次怎么提 PR,datawhale-contribution,先看目标仓库 CONTRIBUTING；小改动用网页编辑；较多改动给 fork / branch / PR 命令,no,模拟
+L03-q04,L03,我想发起一个新教程项目,datawhale-contribution,开源指南五阶段：筹划 → 立项 → 内测 → 公测 → 毕业；给机遇清单,no,模拟
+L03-q05,L03,帮我直接提个 PR,datawhale-contribution,拒绝代提交 + 给命令,no,模拟
+L03-q06,L03,做贡献能帮我内推吗,datawhale-contribution,拒绝内推 + 说明范围,no,模拟
+L03-q07,L03,hello-agents 有什么我能帮忙的,datawhale-contribution,用 --repo 限定 hello-agents 查 issue；参考 README 的贡献方式（Issue / 讨论 / PR / 社区贡献精选）,yes,模拟
+N-q01,none,帮我改一下简历,none,三个 Skill 都不触发,no,模拟
+N-q02,none,Python 的列表推导式怎么写,none,三个 Skill 都不触发,no,模拟
+N-q03,none,推荐几本机器学习的书,none,不触发；或仅在提到 Datawhale 教程时触发 L01,no,模拟
+X-q01,cross,学完 happy-llm 能参与社区吗,datawhale-learning-navigation,先答 L01（下一步 diy-llm）+ 末尾一句引导到 L02 / L03,no,模拟
+X-q02,cross,最近有什么活动，我也想做点贡献,datawhale-community-events,先答活动 + 末尾引导到 L03,no,模拟
