@@ -1,4 +1,6 @@
 __pycache__/
 *.pyc
+*.md.*.bak
+.*.datawhale.lock
 .DS_Store
 Thumbs.db

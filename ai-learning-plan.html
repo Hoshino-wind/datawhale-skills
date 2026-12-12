@@ -1,0 +1,2394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbfd">
+<title>AI 学习路线 · 先做出一个 Agent</title>
+<style>
+  :root{
+    --bg:#fbfbfd;
+    --soft:#f5f5f7;
+    --soft-2:#ececf0;
+    --ink:#1d1d1f;
+    --ink-2:#424245;
+    --muted:#6e6e73;
+    --faint:#86868b;
+    --line:#d2d2d7;
+    --line-2:#c7c7cc;
+    --accent:#0071e3;
+    --accent-2:#2997ff;
+    --accent-soft:#e8f1fd;
+    --black:#1d1d1f;
+    --shadow:0 30px 80px -48px rgba(0,0,0,.25);
+    --shadow-lg:0 50px 100px -50px rgba(0,0,0,.3);
+    --max:1080px;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:96px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  a{color:inherit}
+  button{font-family:inherit}
+  ::selection{background:var(--accent); color:#1d1d1f}
+  :focus-visible{outline:2px solid #1d1d1f; outline-offset:3px}
+
+  .wrap{width:100%; max-width:var(--max); margin:0 auto; padding:0 28px}
+
+  /* ---------- announcement ---------- */
+  .announce{background:var(--accent); color:#1d1d1f; position:relative; z-index:70}
+  .announce.is-hidden{display:none}
+  .announce-inner{
+    max-width:1180px; margin:0 auto; min-height:40px; padding:8px 52px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    font-size:12.5px; line-height:1.4; text-align:center; position:relative;
+  }
+  .announce-dot{
+    width:6px; height:6px; border-radius:50%; background:#1d1d1f; flex-shrink:0;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .announce b{font-weight:750}
+  .announce a{text-decoration:underline; text-underline-offset:3px; font-weight:650; white-space:nowrap}
+  .announce a:hover{text-decoration-thickness:2px}
+  .announce-sep{opacity:.45}
+  .announce-close{
+    position:absolute; right:14px; top:50%; transform:translateY(-50%);
+    width:26px; height:26px; border-radius:50%; border:0; background:transparent;
+    color:#1d1d1f; font-size:18px; line-height:1; cursor:pointer; display:grid; place-items:center;
+    transition:background .2s;
+  }
+  .announce-close:hover{background:rgba(0,0,0,.08)}
+
+  /* ---------- nav ---------- */
+  .readbar{
+    position:fixed; top:0; left:0; height:2px; width:0; z-index:90;
+    background:linear-gradient(90deg,var(--accent),#5e5ce6);
+    transition:width .1s linear;
+  }
+  .nav-wrap{position:sticky; top:10px; z-index:60; padding:10px 20px 0; pointer-events:none}
+  .nav{
+    pointer-events:auto; max-width:1180px; margin:0 auto; height:64px;
+    padding:0 12px; display:flex; align-items:center; gap:18px;
+    background:rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(18px) saturate(1.2);
+    backdrop-filter:blur(18px) saturate(1.2);
+    border:1px solid var(--line); border-radius:16px;
+    box-shadow:0 8px 30px -24px rgba(29,29,31,.35);
+    transition:box-shadow .3s, border-color .3s;
+  }
+  .nav.scrolled{box-shadow:0 14px 40px -22px rgba(29,29,31,.32); border-color:#d2d2d7}
+  .brand{display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0}
+  .brand-mark{
+    width:34px; height:34px; border-radius:10px; background:var(--accent);
+    display:grid; place-items:center; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
+  }
+  .brand-mark svg{width:18px; height:18px; display:block}
+  .brand-text{display:flex; align-items:baseline; gap:7px; line-height:1}
+  .brand-text strong{font-size:15px; font-weight:750; letter-spacing:-.01em; white-space:nowrap}
+  .brand-text em{font-style:normal; font-family:var(--mono); font-size:8.5px; letter-spacing:.14em; color:var(--faint); white-space:nowrap}
+  .nav-links{display:flex; align-items:center; gap:26px; margin-left:16px}
+  .nav-links a{
+    position:relative; font-size:13px; color:var(--ink-2); text-decoration:none; padding:6px 0;
+    transition:color .2s;
+  }
+  .nav-links a::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--accent);
+    transform:scaleX(0); transform-origin:right; transition:transform .3s cubic-bezier(.16,1,.3,1);
+  }
+  .nav-links a:hover{color:#1d1d1f}
+  .nav-links a:hover::after{transform:scaleX(1); transform-origin:left}
+  .nav-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+  .progress-pill{
+    display:flex; align-items:center; gap:7px; height:36px; padding:0 10px 0 7px;
+    border:1px solid var(--line); border-radius:10px; background:#fff; color:#424245;
+    font-size:11.5px; font-weight:600; cursor:pointer; transition:border-color .2s, box-shadow .2s;
+  }
+  .progress-pill:hover{border-color:#1d1d1f; box-shadow:0 4px 12px -8px rgba(0,0,0,.4)}
+  .progress-pill svg{width:20px; height:20px; transform:rotate(-90deg)}
+  .progress-pill circle{fill:none; stroke-width:4.5; stroke-linecap:round}
+  .ring-bg{stroke:#d2d2d7}
+  .ring-fg{stroke:var(--accent); stroke-dasharray:94.25; stroke-dashoffset:94.25; transition:stroke-dashoffset .8s cubic-bezier(.16,1,.3,1)}
+  .nav-cta{
+    display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 16px;
+    border-radius:10px; background:var(--accent); color:#1d1d1f; text-decoration:none;
+    font-size:13px; font-weight:700; white-space:nowrap;
+    transition:background .2s, transform .2s, box-shadow .2s;
+    box-shadow:0 4px 14px -8px rgba(0,113,227,.9);
+  }
+  .nav-cta:hover{background:var(--accent-2); transform:translateY(-1px); box-shadow:0 8px 20px -10px rgba(0,113,227,1)}
+  .nav-cta span{font-size:14px; line-height:1}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative; padding:76px 0 8px; text-align:center; overflow:hidden}
+  .hero::before{
+    content:""; position:absolute; left:50%; top:-260px; width:1000px; height:620px;
+    transform:translateX(-50%); border-radius:50%;
+    background:radial-gradient(ellipse,rgba(0,113,227,.22),rgba(0,113,227,0) 68%);
+    filter:blur(16px); pointer-events:none;
+  }
+  .hero .wrap{position:relative; z-index:1}
+  .hero-badges{display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:26px; flex-wrap:wrap}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px;
+    background:#f5f5f7; border:1px solid #e5e5ea; color:#6e6e73; font-size:12px; line-height:1.4;
+  }
+  .badge i{width:6px; height:6px; border-radius:50%; background:#1d1d1f; opacity:.35}
+  .badge.dark{background:#1d1d1f; border-color:#1d1d1f; color:#fff}
+  .badge.dark i{background:var(--accent); opacity:1}
+  h1{
+    margin:0 auto 22px; max-width:1080px; color:#1d1d1f;
+    font-size:clamp(44px,7.4vw,94px); line-height:1.03; font-weight:800; letter-spacing:-.045em;
+    text-wrap:balance;
+  }
+  .m-break{display:block}
+  .mark{
+    background:linear-gradient(180deg,transparent 60%,var(--accent) 60%,var(--accent) 92%,transparent 92%);
+    padding:0 .04em; white-space:nowrap;
+  }
+  .hero-sub{
+    max-width:680px; margin:0 auto; color:var(--muted); font-size:16px; line-height:1.8;
+    text-wrap:pretty;
+  }
+  .hero-actions{display:flex; justify-content:center; gap:10px; margin-top:30px; flex-wrap:wrap}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height:48px; padding:0 22px; border-radius:12px; text-decoration:none;
+    font-size:14px; font-weight:700; letter-spacing:.01em; border:1px solid transparent;
+    cursor:pointer; transition:background .2s, color .2s, border-color .2s, box-shadow .2s;
+    will-change:transform;
+  }
+  .btn-primary{background:var(--accent); color:#1d1d1f; box-shadow:0 10px 24px -14px rgba(0,113,227,1)}
+  .btn-primary:hover{background:var(--accent-2); box-shadow:0 16px 32px -16px rgba(0,113,227,1)}
+  .btn-ghost{background:#fff; color:#1d1d1f; border-color:var(--line-2)}
+  .btn-ghost:hover{border-color:#1d1d1f; background:#fbfbfd}
+  .hero-meta{margin:18px 0 0; font-size:11.5px; color:var(--faint); letter-spacing:.02em}
+  .hero-meta span{margin:0 7px; opacity:.45}
+
+  .hero-shot{position:relative; max-width:1020px; margin:54px auto 0; text-align:left}
+  .shot-glow{
+    position:absolute; inset:-40px -60px; z-index:0; border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(0,113,227,.30),rgba(0,113,227,0) 66%);
+    filter:blur(28px); pointer-events:none;
+  }
+  .terminal{
+    position:relative; z-index:2; background:#0d0d0e; color:#e5e5e5;
+    border:1px solid #262628; border-radius:16px; overflow:hidden;
+    box-shadow:0 42px 90px -34px rgba(0,0,0,.45), 0 2px 0 rgba(0,0,0,.04);
+  }
+  .term-head{
+    display:flex; align-items:center; gap:10px; padding:12px 18px;
+    border-bottom:1px solid #242426; background:#111113;
+  }
+  .term-dots{display:flex; gap:6px}
+  .term-dots i{width:9px; height:9px; border-radius:50%; display:block}
+  .term-dots i:nth-child(1){background:#ff5f57}
+  .term-dots i:nth-child(2){background:#febc2e}
+  .term-dots i:nth-child(3){background:#28c840}
+  .term-title{font-family:var(--mono); font-size:10.5px; color:#8b8b8f; letter-spacing:.02em}
+  .term-run{
+    margin-left:auto; appearance:none; border:0; background:var(--accent); color:#1d1d1f;
+    border-radius:8px; padding:6px 12px; font-family:var(--mono); font-size:10px; font-weight:700;
+    cursor:pointer; transition:background .2s, opacity .2s;
+  }
+  .term-run:hover:not(:disabled){background:var(--accent-2)}
+  .term-run:disabled{opacity:.55; cursor:default}
+  .term-body{
+    min-height:254px; max-height:330px; overflow:auto; padding:22px 26px;
+    display:flex; flex-direction:column; gap:11px; scrollbar-width:thin;
+    background:linear-gradient(180deg,#101012,#0d0d0e 46%);
+  }
+  .term-line{
+    display:flex; gap:12px; align-items:flex-start;
+    font-family:var(--mono); font-size:12px; line-height:1.8;
+    opacity:0; transform:translateY(4px); animation:lineIn .38s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes lineIn{to{opacity:1; transform:none}}
+  .term-tag{
+    flex:0 0 46px; font-size:8.5px; font-weight:700; letter-spacing:.08em; padding-top:4px; color:#6f6f73;
+  }
+  .term-line.user .term-tag{color:var(--accent)}
+  .term-line.think .term-tag{color:#9a9a9e}
+  .term-line.tool .term-tag{color:#9a9a9e}
+  .term-line.obs .term-tag{color:#9a9a9e}
+  .term-line.done .term-tag{color:var(--accent)}
+  .term-text{color:#d4d4d6; word-break:break-word}
+  .term-line.user .term-text{color:#fff}
+  .term-line.think .term-text{color:#b9b9be}
+  .term-line.obs .term-text{color:#a8a8ad}
+  .term-line.done .term-text{color:var(--accent-2)}
+  .term-line code{
+    font-family:var(--mono); color:var(--accent-2); background:rgba(0,113,227,.09);
+    padding:1px 5px; border-radius:4px;
+  }
+  .term-foot{
+    display:flex; align-items:center; gap:8px; padding:11px 20px;
+    border-top:1px solid #242426; font-family:var(--mono); font-size:10px; color:#77777b;
+    background:#111113;
+  }
+  .status-dot{width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px rgba(0,113,227,.6)}
+  .term-foot .spacer{margin-left:auto; opacity:.5}
+
+  .float-tag{
+    position:absolute; z-index:3; padding:7px 13px; border-radius:10px;
+    background:#fff; border:1px solid var(--line); color:#424245;
+    font-family:var(--mono); font-size:10px; letter-spacing:.01em;
+    box-shadow:0 12px 28px -18px rgba(0,0,0,.4); white-space:nowrap;
+    animation:floaty 6s ease-in-out infinite alternate;
+  }
+  .float-tag b{color:#1d1d1f; font-weight:700}
+  .float-tag i{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); margin-right:6px; vertical-align:1px}
+  .t1{top:-15px; left:-16px}
+  .t2{bottom:-28px; right:-14px; animation-delay:-2.2s}
+  .t3{bottom:-28px; left:96px; animation-delay:-4s}
+  @keyframes floaty{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+
+  .hero-stats{
+    display:flex; justify-content:center; margin:58px auto 0; max-width:820px;
+    border-top:1px solid var(--line); padding-top:26px;
+  }
+  .stat{flex:1; text-align:center; padding:0 18px; border-right:1px solid var(--line)}
+  .stat:last-child{border-right:0}
+  .stat .num{
+    display:flex; align-items:baseline; justify-content:center; gap:4px;
+    font-size:clamp(25px,2.8vw,34px); font-weight:800; letter-spacing:-.04em; line-height:1.1;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat .num small{font-size:11px; font-weight:500; color:var(--faint); letter-spacing:0}
+  .stat .label{margin-top:4px; font-size:11.5px; color:var(--muted)}
+
+  /* ---------- section ---------- */
+  .section{padding:112px 0 0; position:relative}
+  .section-head{text-align:center; max-width:760px; margin:0 auto}
+  .kicker{
+    margin:0; display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px;
+    border:1px solid var(--line); background:#fff; color:var(--muted);
+    font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+  }
+  .kicker i{width:7px; height:7px; border-radius:50%; background:var(--accent)}
+  h2{
+    margin:18px 0 14px; font-size:clamp(32px,4.2vw,52px); line-height:1.12;
+    font-weight:800; letter-spacing:-.04em; color:#1d1d1f; text-wrap:balance;
+  }
+  .sub{margin:0 auto; max-width:640px; color:var(--muted); font-size:15px; line-height:1.8; text-wrap:pretty}
+
+  /* ---------- pace ---------- */
+  .pace-card{
+    margin:44px auto 0; max-width:1080px; display:grid; grid-template-columns:.9fr 1.1fr;
+    background:var(--soft); border:1px solid #ececf0; border-radius:24px; overflow:hidden;
+  }
+  .pace-left{padding:clamp(28px,3.4vw,42px); border-right:1px solid #e5e5ea; display:flex; flex-direction:column; justify-content:center}
+  .hours-display{display:flex; align-items:baseline; gap:8px; line-height:1}
+  .hours-display span{
+    font-size:clamp(64px,7.4vw,88px); font-weight:800; letter-spacing:-.06em;
+    line-height:.95; font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 -.07em 0 var(--accent);
+  }
+  .hours-display small{font-size:12px; color:var(--muted); letter-spacing:.02em}
+  .pace-hint{min-height:42px; margin:14px 0 0; font-size:12.5px; line-height:1.7; color:var(--muted)}
+  .presets{display:flex; gap:7px; margin:20px 0 24px}
+  .preset{
+    appearance:none; border:1px solid var(--line-2); background:#fff; color:var(--muted);
+    padding:7px 14px; border-radius:999px; font-size:12px; cursor:pointer; transition:.2s;
+  }
+  .preset:hover{color:#1d1d1f; border-color:#1d1d1f}
+  .preset.is-active{background:#1d1d1f; color:#fff; border-color:#1d1d1f}
+  input[type=range]{
+    --pct:14%;
+    -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:999px;
+    outline:none; cursor:grab; margin:0;
+    background:linear-gradient(90deg,var(--accent) 0 var(--pct),#d2d2d7 var(--pct));
+  }
+  input[type=range]:active{cursor:grabbing}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+    background:#1d1d1f; border:3px solid #fff;
+    box-shadow:0 0 0 1px #1d1d1f, 0 5px 12px rgba(0,0,0,.22);
+    transition:transform .2s, box-shadow .2s;
+  }
+  input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.08); box-shadow:0 0 0 1px #1d1d1f, 0 0 0 6px rgba(0,113,227,.22), 0 5px 12px rgba(0,0,0,.22)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#1d1d1f;border:3px solid #fff;cursor:grab}
+  .ticks{display:flex; justify-content:space-between; margin-top:10px; color:var(--faint); font-family:var(--mono); font-size:9.5px; font-variant-numeric:tabular-nums}
+
+  .pace-right{padding:14px; display:flex}
+  .pace-panel{
+    flex:1; background:#fff; border:1px solid #e5e5ea; border-radius:18px;
+    padding:clamp(22px,2.6vw,30px); display:flex; flex-direction:column; justify-content:center;
+  }
+  .pace-totals{display:grid; grid-template-columns:1fr 1fr; gap:16px; padding-bottom:20px; border-bottom:1px solid var(--line)}
+  .pace-totals span{display:block; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+  .pace-totals strong{
+    display:block; margin-top:3px; font-size:clamp(26px,2.9vw,34px); font-weight:800;
+    line-height:1.2; letter-spacing:-.035em; font-variant-numeric:tabular-nums;
+  }
+  .pace-totals em{font-style:normal; font-size:11px; color:var(--muted)}
+
+  .chart{display:flex; flex-direction:column; gap:9px; margin-top:20px}
+  .bar-row{display:grid; grid-template-columns:20px 82px minmax(0,1fr) 68px; gap:9px; align-items:center}
+  .bar-idx{font-family:var(--mono); font-size:9.5px; color:var(--faint)}
+  .bar-name{color:var(--ink-2); font-size:10.8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bar-track{height:7px; border-radius:999px; background:#ececf0; overflow:hidden}
+  .bar-track i{
+    display:block; height:100%; width:0; border-radius:999px;
+    background:var(--accent);
+    transition:width .55s cubic-bezier(.16,1,.3,1);
+  }
+  .bar-row[data-track=algo] .bar-track i{background:#1d1d1f}
+  .bar-value{text-align:right; font-family:var(--mono); font-size:9.8px; color:var(--muted); font-variant-numeric:tabular-nums}
+
+  /* ---------- route ---------- */
+  .toolbar{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    max-width:1000px; margin:38px auto 30px; flex-wrap:wrap;
+  }
+  .filters{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{
+    appearance:none; border:1px solid var(--line-2); background:#fff; color:var(--muted);
+    padding:8px 16px; border-radius:999px; font-size:12.5px; cursor:pointer; transition:.2s;
+  }
+  .chip:hover{color:#1d1d1f; border-color:#1d1d1f}
+  .chip.is-active{background:#1d1d1f; color:#fff; border-color:#1d1d1f}
+  .ghost{
+    appearance:none; border:0; background:transparent; color:var(--muted); font-size:12.5px;
+    padding:6px 2px; cursor:pointer; border-bottom:1px dashed var(--line-2); transition:color .2s;
+  }
+  .ghost:hover{color:#1d1d1f}
+
+  .timeline{position:relative; max-width:1000px; margin:0 auto}
+  .spine{
+    position:absolute; left:29px; top:30px; bottom:30px; width:2px;
+    background:var(--line); border-radius:2px; overflow:hidden; transition:opacity .3s;
+  }
+  .spine-fill{
+    display:block; width:100%; height:0; border-radius:2px; background:var(--accent);
+    transition:height .35s cubic-bezier(.16,1,.3,1);
+  }
+  .timeline.is-filtered .spine{opacity:0}
+
+  .stage{position:relative; padding-left:78px; margin-bottom:16px}
+  .stage.filtered{display:none}
+  .node{
+    position:absolute; left:6px; top:26px; z-index:2; width:48px; height:48px; border-radius:50%;
+    border:1px solid var(--line-2); background:#fff; color:#1d1d1f;
+    font-family:var(--mono); font-size:12px; display:grid; place-items:center;
+    cursor:pointer; box-shadow:0 6px 16px -12px rgba(0,0,0,.3); transition:.3s;
+  }
+  .node:hover{transform:scale(1.07); border-color:#1d1d1f}
+  .stage.active .node{background:#1d1d1f; color:#fff; border-color:#1d1d1f; box-shadow:0 0 0 4px var(--accent)}
+  .stage.done .node{background:var(--accent); color:#1d1d1f; border-color:var(--accent); box-shadow:0 0 0 4px rgba(0,113,227,.25)}
+  .stage.done .node span{display:none}
+  .stage.done .node::before{content:"✓"; font-size:17px; font-weight:800}
+
+  .card{
+    position:relative; overflow:hidden; background:#fff;
+    border:1px solid var(--line); border-radius:20px;
+    box-shadow:0 10px 30px -28px rgba(29,29,31,.35);
+    transition:box-shadow .35s, border-color .35s, transform .35s cubic-bezier(.16,1,.3,1);
+  }
+  .card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent);
+    transform:scaleY(0); transform-origin:top; transition:transform .4s cubic-bezier(.16,1,.3,1);
+  }
+  .stage:hover .card{transform:translateY(-2px); box-shadow:0 24px 50px -40px rgba(29,29,31,.4)}
+  .stage.open .card{transform:none; border-color:#1d1d1f; box-shadow:var(--shadow)}
+  .stage.open .card::before{transform:scaleY(1)}
+  .stage.done .card{border-color:rgba(0,113,227,.55)}
+
+  .stage-head{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px;
+    padding:24px 28px; cursor:pointer; user-select:none; outline:none;
+  }
+  .stage-head:focus-visible{box-shadow:inset 0 0 0 2px #1d1d1f; border-radius:20px}
+  .stage-eyebrow{
+    margin:0 0 8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint);
+  }
+  .tag{
+    display:inline-block; padding:2px 8px; border-radius:6px; font-family:var(--sans);
+    font-size:9.5px; font-weight:650; letter-spacing:.06em; border:1px solid transparent;
+  }
+  .tag.common{color:#6e6e73; background:#f5f5f7; border-color:#d2d2d7}
+  .tag.agent{color:#1d1d1f; background:var(--accent); border-color:var(--accent)}
+  .tag.algo{color:#fff; background:#1d1d1f; border-color:#1d1d1f}
+  .stage-head h3{margin:0; font-size:clamp(20px,2.1vw,24px); line-height:1.3; font-weight:750; letter-spacing:-.025em}
+  .meta{display:flex; gap:7px; margin-top:12px; flex-wrap:wrap}
+  .chip-static{
+    font-size:11px; color:var(--muted); padding:3px 9px; border-radius:7px;
+    background:#fbfbfd; border:1px solid var(--line); font-variant-numeric:tabular-nums;
+  }
+  .chip-static.weeks{color:#1d1d1f; border-color:#a7c8f0; background:var(--accent-soft); font-weight:600}
+  .head-side{display:flex; align-items:center; gap:14px; flex-shrink:0; padding-top:4px}
+  .repo{font-family:var(--mono); font-size:10px; color:var(--faint); max-width:220px; text-align:right; transition:color .2s}
+  .stage:hover .repo{color:var(--muted)}
+  .chev{
+    width:26px; height:26px; border-radius:50%; border:1px solid var(--line);
+    display:grid; place-items:center; color:var(--muted); transition:transform .35s, background .2s, color .2s, border-color .2s;
+  }
+  .chev svg{width:13px; height:13px}
+  .stage.open .chev{transform:rotate(180deg); background:#1d1d1f; color:#fff; border-color:#1d1d1f}
+
+  .detail{display:grid; grid-template-rows:0fr; transition:grid-template-rows .5s cubic-bezier(.16,1,.3,1)}
+  .stage.open .detail{grid-template-rows:1fr}
+  .detail-inner{overflow:hidden}
+  .detail-body{padding:0 28px 26px; border-top:1px solid transparent}
+  .stage.open .detail-body{border-top-color:var(--line)}
+  .detail-body p{margin:14px 0 0; max-width:780px; font-size:13.5px; line-height:1.85; color:var(--ink-2)}
+  .detail-body p b{display:inline-block; margin-right:8px; color:#1d1d1f; font-weight:750}
+  .detail-body code{
+    font-family:var(--mono); font-size:11.5px; background:#f5f5f7; border:1px solid var(--line);
+    padding:1px 5px; border-radius:5px; color:#1d1d1f;
+  }
+  .detail-foot{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:20px; flex-wrap:wrap}
+  .link{
+    display:inline-flex; align-items:center; gap:7px; text-decoration:none; font-size:12.5px; font-weight:600;
+    color:#1d1d1f; border-bottom:1px solid #1d1d1f; padding-bottom:2px; transition:gap .2s, color .2s, border-color .2s;
+  }
+  .link:hover{gap:11px; border-color:var(--accent); color:#1d1d1f; box-shadow:inset 0 -.5em 0 var(--accent-soft)}
+  .done-btn{
+    appearance:none; font-size:12px; font-weight:600; cursor:pointer; color:var(--muted);
+    background:#fff; border:1px solid var(--line-2); padding:7px 14px; border-radius:8px; transition:.2s;
+  }
+  .done-btn:hover{color:#1d1d1f; border-color:#1d1d1f}
+  .stage.done .done-btn{background:var(--accent); color:#1d1d1f; border-color:var(--accent)}
+
+  .split{
+    display:flex; align-items:center; gap:16px; max-width:1000px; margin:28px auto;
+    padding-left:78px; font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint);
+  }
+  .split::before,.split::after{content:""; height:1px; flex:1; background:var(--line)}
+  .split span{white-space:nowrap; display:flex; align-items:center; gap:8px}
+  .split i{width:6px; height:6px; border-radius:50%; background:var(--accent)}
+  .split.filtered{display:none}
+
+  .after{
+    display:flex; gap:16px; align-items:flex-start; max-width:1000px; margin:0 auto;
+    padding-left:78px;
+  }
+  .after.filtered{display:none}
+  .after-inner{
+    flex:1; display:flex; gap:18px; align-items:flex-start; padding:24px 28px;
+    border:1px dashed var(--line-2); border-radius:18px; background:#fbfbfd;
+  }
+  .after-badge{
+    flex-shrink:0; margin-top:2px; padding:3px 9px; border-radius:6px;
+    font-family:var(--mono); font-size:9px; letter-spacing:.12em; color:#1d1d1f;
+    border:1px solid #a7c8f0; background:var(--accent-soft);
+  }
+  .after h3{margin:0 0 5px; font-size:16px; font-weight:750; letter-spacing:-.01em}
+  .after p{margin:0; font-size:12.8px; line-height:1.75; color:var(--muted)}
+
+  /* ---------- week ---------- */
+  .week-grid{
+    max-width:1000px; margin:0 auto; display:grid;
+    grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(30px,5vw,60px); align-items:start;
+  }
+  .week-copy{position:sticky; top:104px}
+  .week-copy .section-head{text-align:left; margin:0}
+  .week-copy .sub{margin:0; max-width:400px}
+  .week-progress{margin-top:24px; max-width:300px}
+  .week-progress-top{display:flex; justify-content:space-between; align-items:baseline; font-size:11.5px; color:var(--muted); margin-bottom:8px}
+  .week-progress-top strong{font-family:var(--mono); font-size:10.5px; color:#1d1d1f}
+  .week-bar{height:5px; border-radius:999px; background:#ececf0; overflow:hidden}
+  .week-bar i{display:block; width:0; height:100%; border-radius:999px; background:var(--accent); transition:width .5s cubic-bezier(.16,1,.3,1)}
+
+  .checklist{background:#fff; border:1px solid var(--line); border-radius:20px; padding:8px; box-shadow:0 18px 40px -36px rgba(29,29,31,.3)}
+  .task{display:flex; gap:14px; align-items:flex-start; padding:17px 16px; border-radius:13px; cursor:pointer; position:relative; transition:background .2s}
+  .task:hover{background:#fbfbfd}
+  .task + .task{border-top:1px solid #ececf0; border-radius:0}
+  .task input{position:absolute; opacity:0; width:1px; height:1px}
+  .box{
+    flex:0 0 22px; width:22px; height:22px; margin-top:2px; border-radius:6px;
+    border:1.5px solid var(--line-2); background:#fff; position:relative; transition:.25s;
+  }
+  .box::after{
+    content:""; position:absolute; left:7px; top:3px; width:5px; height:10px;
+    border:solid #1d1d1f; border-width:0 2px 2px 0; transform:rotate(45deg) scale(.4);
+    opacity:0; transition:.2s;
+  }
+  .task input:checked + .box{background:var(--accent); border-color:var(--accent)}
+  .task input:checked + .box::after{opacity:1; transform:rotate(45deg) scale(1)}
+  .task input:focus-visible + .box{box-shadow:0 0 0 4px rgba(0,113,227,.3)}
+  .task-text{display:flex; flex-direction:column; gap:3px; min-width:0}
+  .task-text strong{font-size:14px; font-weight:700; transition:color .2s}
+  .task-text em{font-style:normal; font-size:12.5px; line-height:1.7; color:var(--muted)}
+  .task-text code{font-family:var(--mono); font-size:10.8px; color:#1d1d1f; background:#f5f5f7; border:1px solid var(--line); padding:1px 5px; border-radius:4px; white-space:nowrap}
+  .task input:checked ~ .task-text strong{color:var(--faint); text-decoration:line-through; text-decoration-color:#1d1d1f}
+  .task input:checked ~ .task-text em{color:#b5b5b8}
+
+  /* ---------- notes ---------- */
+  .notes{max-width:1080px; margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .note{
+    padding:26px; border-radius:20px; background:var(--soft); border:1px solid #ececf0;
+    transition:transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s, background .3s;
+  }
+  .note:hover{transform:translateY(-3px); box-shadow:var(--shadow); background:#fff}
+  .note .ico{
+    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+    background:var(--accent); color:#1d1d1f; font-family:var(--mono); font-size:14px; font-weight:700;
+    margin-bottom:16px;
+  }
+  .note.warn .ico{background:#1d1d1f; color:var(--accent)}
+  .note.green .ico{background:#fff; color:#1d1d1f; border:1px solid var(--line-2)}
+  .note h3{margin:0 0 8px; font-size:14.5px; font-weight:750}
+  .note p{margin:0; font-size:12.8px; line-height:1.8; color:var(--muted)}
+  .note p + p{margin-top:8px}
+  .note strong{color:#1d1d1f; font-weight:650}
+
+  /* ---------- footer ---------- */
+  .footer{
+    margin-top:112px; background:var(--black); color:#f5f5f5; padding:76px 0 28px;
+    position:relative; overflow:hidden;
+  }
+  .footer::before{
+    content:""; position:absolute; right:-10%; top:-40%; width:520px; height:520px; border-radius:50%;
+    background:radial-gradient(circle,rgba(0,113,227,.16),transparent 66%); pointer-events:none;
+  }
+  .footer-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:60px; position:relative}
+  .footer-title{
+    margin:0; font-size:clamp(34px,4.4vw,56px); line-height:1.1; font-weight:800; letter-spacing:-.045em; color:#fff;
+  }
+  .footer-title em{font-style:normal; color:var(--accent)}
+  .footer-sub{margin:20px 0 0; max-width:420px; font-size:13px; line-height:1.85; color:#86868b}
+  .footer-meta p{margin:0 0 8px; font-size:12px; line-height:1.8; color:#86868b}
+  .footer-meta strong{color:#fff; font-weight:650}
+  .footer-meta a{color:#fff; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.3)}
+  .footer-meta a:hover{border-color:var(--accent); color:var(--accent)}
+  .footer-bottom{
+    display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap;
+    margin-top:54px; padding-top:22px; border-top:1px solid rgba(255,255,255,.1);
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; color:#6e6e73;
+  }
+
+  #confetti{position:fixed; inset:0; z-index:70; width:100%; height:100%; pointer-events:none}
+
+  .reveal{opacity:0; transform:translateY(22px); transition:opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1)}
+  .reveal.in{opacity:1; transform:none}
+
+  /* ---------- Apple-inspired theme ---------- */
+  body{background:var(--bg); color:var(--ink); font-size:17px; line-height:1.6; letter-spacing:-.008em}
+  .wrap{max-width:1080px; padding:0 24px}
+  ::selection{background:rgba(0,113,227,.16); color:var(--ink)}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:4px}
+
+  .announce{background:var(--soft); color:var(--ink); border-bottom:1px solid rgba(0,0,0,.06)}
+  .announce-inner{min-height:38px; font-size:12px; color:var(--muted)}
+  .announce b{font-weight:600; color:var(--ink)}
+  .announce-dot{display:none}
+  .announce a{color:var(--accent); text-decoration:none; font-weight:500}
+  .announce a:hover{text-decoration:underline; text-underline-offset:3px}
+  .announce-close{color:var(--muted)}
+  .announce-close:hover{background:rgba(0,0,0,.05)}
+  .readbar{background:linear-gradient(90deg,var(--accent),#5e5ce6)}
+
+  .nav-wrap{position:sticky; top:12px; z-index:60; padding:0 20px; background:transparent; border:0; pointer-events:none}
+  .nav{
+    pointer-events:auto; max-width:1080px; height:56px; padding:0 18px; margin:0 auto;
+    background:rgba(251,251,253,.72);
+    -webkit-backdrop-filter:saturate(180%) blur(22px);
+    backdrop-filter:saturate(180%) blur(22px);
+    border:1px solid rgba(0,0,0,.08); border-radius:18px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 10px 30px -22px rgba(0,0,0,.28);
+    gap:28px;
+    transition:background .25s, box-shadow .25s, border-color .25s;
+  }
+  .nav.scrolled{background:rgba(251,251,253,.88); border-color:rgba(0,0,0,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 14px 34px -22px rgba(0,0,0,.34)}
+  .brand-mark{width:28px; height:28px; border-radius:8px; background:linear-gradient(145deg,#0a84ff,var(--accent)); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  .brand-mark svg{width:15px; height:15px}
+  .brand-text strong{font-size:14px; font-weight:600; letter-spacing:-.01em}
+  .brand-text em{font-family:var(--sans); font-size:8.5px; letter-spacing:.12em; color:var(--faint)}
+  .nav-links{gap:30px; margin-left:6px}
+  .nav-links a{font-size:12px; color:var(--ink); padding:8px 0}
+  .nav-links a::after{background:var(--accent); height:1px}
+  .nav-links a:hover{color:var(--accent)}
+  .nav-right{gap:16px}
+  .progress-pill{border:0; background:transparent; padding:0; border-radius:0; font-size:12px; font-weight:500; gap:6px; color:var(--ink)}
+  .progress-pill:hover{border:0; box-shadow:none; color:var(--accent)}
+  .progress-pill svg{width:18px; height:18px}
+  .ring-bg{stroke:var(--line)}
+  .ring-fg{stroke:var(--accent)}
+  .nav-cta{height:30px; padding:0 14px; border-radius:980px; background:var(--accent); color:#fff; font-size:12px; font-weight:500; box-shadow:none}
+  .nav-cta:hover{background:#0077ed; transform:none; box-shadow:none}
+  .nav-cta span{font-size:13px}
+
+  .hero{padding:104px 0 72px; background:linear-gradient(180deg,var(--bg) 0%,#fff 62%); text-align:center}
+  .hero::before{top:-320px; width:1200px; height:700px; background:radial-gradient(ellipse,rgba(0,113,227,.10),rgba(0,113,227,0) 68%); filter:blur(24px)}
+  .hero-badges{margin-bottom:24px; gap:8px}
+  .badge{background:rgba(0,0,0,.035); border-color:rgba(0,0,0,.05); color:var(--muted); font-size:12px; padding:6px 13px}
+  .badge i{background:var(--accent); opacity:1}
+  .badge.dark{background:var(--accent); border-color:var(--accent); color:#fff}
+  .badge.dark i{background:#fff}
+  h1{max-width:980px; font-size:clamp(46px,7vw,88px); line-height:1.06; font-weight:600; letter-spacing:-.035em; color:var(--ink); margin-bottom:26px}
+  .mark{background:linear-gradient(90deg,var(--accent) 5%,#5e5ce6 95%); -webkit-background-clip:text; background-clip:text; color:transparent; padding:0; white-space:nowrap}
+  .hero-sub{max-width:640px; font-size:19px; line-height:1.5; color:var(--muted); font-weight:400}
+  .hero-actions{gap:26px; margin-top:32px; align-items:center}
+  .btn{height:auto; padding:0; border:0; border-radius:0; font-size:17px; font-weight:400; letter-spacing:-.01em; box-shadow:none}
+  .btn-primary{height:46px; padding:0 24px; border-radius:980px; background:var(--accent); color:#fff; font-size:15px; font-weight:500; box-shadow:none}
+  .btn-primary:hover{background:#0077ed; box-shadow:none}
+  .btn-ghost{background:transparent; color:var(--accent); padding:0; height:auto}
+  .btn-ghost:hover{background:transparent; color:var(--accent); text-decoration:underline; text-underline-offset:4px}
+  .btn-ghost::after{content:" ›"; font-size:18px; line-height:1}
+  .hero-meta{margin-top:20px; font-size:12px; color:var(--faint); letter-spacing:0}
+  .hero-meta span{margin:0 8px; opacity:.5}
+  .hero-shot{margin-top:56px}
+  .shot-glow{inset:-50px -70px; background:radial-gradient(ellipse,rgba(0,113,227,.16),transparent 66%); filter:blur(40px)}
+  .terminal{background:#1d1d1f; color:#f5f5f7; border:1px solid rgba(255,255,255,.08); border-radius:22px; box-shadow:0 50px 100px -48px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.04)}
+  .term-head{background:rgba(255,255,255,.04); border-bottom-color:rgba(255,255,255,.08); padding:13px 18px}
+  .term-dots i{width:10px; height:10px}
+  .term-title{color:#a1a1a6}
+  .term-run{background:var(--accent); color:#fff; border-radius:980px; padding:6px 13px; font-family:var(--sans); font-size:11px; font-weight:500}
+  .term-run:hover:not(:disabled){background:#0077ed}
+  .term-body{background:#1d1d1f; min-height:250px; max-height:330px}
+  .term-line.user .term-tag,.term-line.done .term-tag{color:var(--accent-2)}
+  .term-line.done .term-text{color:#a7c8ff}
+  .term-line code{color:#9ecbff; background:rgba(41,151,255,.12)}
+  .term-foot{background:rgba(255,255,255,.03); border-top-color:rgba(255,255,255,.08); color:#a1a1a6}
+  .status-dot{background:#30d158; box-shadow:0 0 8px rgba(48,209,88,.55)}
+  .float-tag{background:rgba(255,255,255,.86); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-color:rgba(0,0,0,.08); color:var(--ink-2); box-shadow:0 14px 30px -20px rgba(0,0,0,.35)}
+  .float-tag i{background:var(--accent)}
+  .hero-stats{max-width:760px; margin-top:54px; border-top-color:rgba(0,0,0,.08); padding-top:28px}
+  .stat .num{font-size:clamp(28px,3vw,40px); font-weight:600; letter-spacing:-.03em}
+  .stat .num small{font-size:12px; color:var(--faint)}
+  .stat .label{font-size:12px; color:var(--faint)}
+  .stat{border-right-color:rgba(0,0,0,.08)}
+
+  .section{padding:120px 0}
+  .section-head{max-width:720px}
+  .kicker{background:transparent; border:0; padding:0; color:var(--accent); font-family:var(--sans); font-size:12px; font-weight:500; letter-spacing:0; text-transform:none}
+  .kicker i{display:none}
+  h2{font-size:clamp(34px,4.4vw,56px); line-height:1.08; font-weight:600; letter-spacing:-.03em; color:var(--ink); margin:14px 0 16px}
+  .sub{max-width:620px; font-size:17px; line-height:1.55; color:var(--muted)}
+
+  #pace{background:var(--soft)}
+  .pace-card{margin-top:48px; max-width:1000px; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:24px; background:transparent; border:0; border-radius:0; overflow:visible}
+  .pace-left{padding:38px; border:1px solid rgba(0,0,0,.04); border-radius:28px; background:#fff; box-shadow:0 24px 60px -50px rgba(0,0,0,.28)}
+  .pace-right{padding:0; background:transparent}
+  .pace-panel{padding:38px; border:1px solid rgba(0,0,0,.04); border-radius:28px; background:#fff; box-shadow:0 24px 60px -50px rgba(0,0,0,.28)}
+  .hours-display span{font-weight:600; color:var(--ink); box-shadow:none; letter-spacing:-.05em}
+  .hours-display small{font-size:13px; color:var(--muted)}
+  .pace-hint{font-size:13px; color:var(--muted); min-height:44px}
+  .presets{gap:8px; margin:22px 0 26px}
+  .preset{padding:7px 15px; border-radius:980px; background:var(--soft); border-color:transparent; color:var(--ink); font-size:13px}
+  .preset:hover{color:var(--accent); border-color:transparent; background:var(--accent-soft)}
+  .preset.is-active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  input[type=range]{height:4px; background:linear-gradient(90deg,var(--accent) 0 var(--pct),var(--line) var(--pct))}
+  input[type=range]::-webkit-slider-thumb{width:24px; height:24px; background:#fff; border:1px solid rgba(0,0,0,.12); box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 7px rgba(0,113,227,.12),0 2px 8px rgba(0,0,0,.18)}
+  input[type=range]::-moz-range-thumb{width:22px; height:22px; background:#fff; border:1px solid rgba(0,0,0,.12)}
+  .ticks{color:var(--faint); font-family:var(--sans); font-size:11px}
+  .pace-totals span{font-size:11px; letter-spacing:0; text-transform:none; color:var(--faint)}
+  .pace-totals strong{font-size:clamp(28px,3vw,36px); font-weight:600; letter-spacing:-.03em}
+  .pace-totals em{color:var(--faint)}
+  .bar-track{background:#e5e5ea; height:6px}
+  .bar-track i{background:linear-gradient(90deg,var(--accent),#5e5ce6)}
+  .bar-row[data-track=algo] .bar-track i{background:#5e5ce6}
+  .bar-name{font-size:11.5px; color:var(--ink-2)}
+  .bar-value{font-size:10.5px; color:var(--muted)}
+
+  #route{background:#fff}
+  .toolbar{margin-top:42px}
+  .chip{padding:8px 18px; border-radius:980px; border-color:transparent; background:var(--soft); color:var(--ink); font-size:13px}
+  .chip:hover{color:var(--accent); border-color:transparent; background:var(--accent-soft)}
+  .chip.is-active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .ghost{border-bottom:0; color:var(--accent); font-size:13px}
+  .ghost:hover{color:var(--accent); text-decoration:underline; text-underline-offset:3px}
+  .spine{width:1px; background:#e5e5ea}
+  .spine-fill{background:var(--accent)}
+  .node{width:46px; height:46px; font-family:var(--sans); font-size:13px; font-weight:500; border-color:var(--line); box-shadow:none}
+  .node:hover{transform:scale(1.06); border-color:var(--accent)}
+  .stage.active .node{background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(0,113,227,.12)}
+  .stage.done .node{background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(0,113,227,.12)}
+  .card{border:1px solid rgba(0,0,0,.06); border-radius:22px; box-shadow:0 14px 40px -36px rgba(0,0,0,.3)}
+  .card::before{width:3px; background:var(--accent)}
+  .stage:hover .card{transform:translateY(-2px); box-shadow:0 30px 70px -50px rgba(0,0,0,.35)}
+  .stage.open .card{border-color:var(--accent); box-shadow:var(--shadow)}
+  .stage.done .card{border-color:rgba(0,113,227,.28)}
+  .stage-head:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+  .stage-head h3{font-weight:600}
+  .tag.common{background:var(--soft); color:var(--muted); border-color:transparent}
+  .tag.agent{background:var(--accent-soft); color:var(--accent); border-color:transparent}
+  .tag.algo{background:#f0efff; color:#5e5ce6; border-color:transparent}
+  .chip-static{background:var(--soft); border-color:transparent; color:var(--muted)}
+  .chip-static.weeks{background:var(--accent-soft); color:var(--accent); border-color:transparent}
+  .chev{border-color:var(--line); color:var(--muted)}
+  .stage.open .chev{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .detail-body p{font-size:14px; line-height:1.7; color:var(--ink-2)}
+  .detail-body code{background:var(--soft); border-color:transparent; color:var(--ink)}
+  .detail-foot{margin-top:22px}
+  .link{color:var(--accent); border-bottom-color:var(--accent); font-weight:500}
+  .link:hover{color:var(--accent); border-color:var(--accent); box-shadow:none}
+  .done-btn{border-radius:980px; border-color:var(--line); color:var(--ink); background:transparent; font-size:12px}
+  .done-btn:hover:not(:disabled){color:var(--accent); border-color:var(--accent)}
+  .detail-foot .done-btn:disabled{background:var(--soft); color:var(--muted); border-color:transparent; cursor:not-allowed}
+  .stage.done .done-btn{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .split{font-family:var(--sans); font-size:11px; letter-spacing:0; text-transform:none; color:var(--faint)}
+  .split i{background:var(--accent)}
+  .after-inner{border:1px solid rgba(0,0,0,.05); background:var(--soft); border-radius:22px}
+  .after-badge{font-family:var(--sans); color:var(--muted); background:#fff; border-color:var(--line); border-radius:999px}
+  .after h3{font-weight:600}
+  .after p{color:var(--muted)}
+
+  #week{background:var(--soft)}
+  .week-copy{top:84px}
+  .week-progress-top{font-size:12px; color:var(--muted)}
+  .week-progress-top strong{font-family:var(--sans); font-size:12px; color:var(--ink); font-weight:500}
+  .week-bar{background:#e5e5ea}
+  .week-bar i{background:var(--accent)}
+  .checklist{background:#fff; border:0; border-radius:28px; padding:10px; box-shadow:0 30px 70px -55px rgba(0,0,0,.35)}
+  .task{padding:18px 16px; border-radius:16px}
+  .task:hover{background:var(--soft)}
+  .task + .task{border-top-color:rgba(0,0,0,.06)}
+  .box{border-radius:50%; border-color:var(--line)}
+  .task input:checked + .box{background:var(--accent); border-color:var(--accent)}
+  .box::after{border-color:#fff}
+  .task input:focus-visible + .box{box-shadow:0 0 0 4px rgba(0,113,227,.16)}
+  .task-text strong{font-size:14px; font-weight:600}
+  .task-text em{font-size:13px; color:var(--muted)}
+  .task-text code{background:var(--soft); border-color:transparent}
+  .task input:checked ~ .task-text strong{color:var(--faint); text-decoration-color:var(--faint)}
+  .task input:checked ~ .task-text em{color:var(--faint)}
+
+  .notes{max-width:1000px; gap:16px}
+  .note{padding:28px; border-radius:24px; background:var(--soft); border:0; box-shadow:none}
+  .note:hover{background:#fff; box-shadow:0 30px 70px -55px rgba(0,0,0,.3)}
+  .note .ico{width:38px; height:38px; border-radius:12px; background:var(--accent-soft); color:var(--accent)}
+  .note.warn .ico{background:var(--ink); color:#fff}
+  .note.green .ico{background:#fff; color:var(--ink); border:1px solid var(--line)}
+  .note h3{font-weight:600}
+  .note p{color:var(--muted)}
+
+  .footer{margin-top:120px; background:var(--soft); color:var(--ink); padding:72px 0 28px; border-top:1px solid rgba(0,0,0,.06)}
+  .footer::before{display:none}
+  .footer-grid{gap:48px}
+  .footer-title{font-size:clamp(32px,4vw,48px); font-weight:600; letter-spacing:-.03em; color:var(--ink)}
+  .footer-title em{color:var(--accent)}
+  .footer-sub{margin-top:18px; color:var(--muted); font-size:14px; line-height:1.6; max-width:420px}
+  .footer-meta p{color:var(--muted); font-size:12px}
+  .footer-meta strong{color:var(--ink)}
+  .footer-meta a{color:var(--accent); border-bottom-color:rgba(0,113,227,.3)}
+  .footer-meta a:hover{color:var(--accent); border-color:var(--accent)}
+  .footer-bottom{border-top-color:rgba(0,0,0,.08); color:var(--faint); font-family:var(--sans); font-size:10px; letter-spacing:0}
+
+  .journal{
+    max-width:1000px; margin:36px auto 0; border-radius:22px; background:var(--soft);
+    padding:24px 28px; display:grid; gap:10px; font-size:13px; color:var(--muted);
+  }
+  .journal-top,.journal-actions,.unit-fields,.resource-links{display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+  .journal-top{justify-content:space-between; gap:16px}
+  .journal h3{font-size:17px; font-weight:600; margin:0; color:var(--ink); text-wrap:balance}
+  .journal h3 span{white-space:nowrap}
+  .journal p{margin:0}
+  .route-map{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-top:8px}
+  .route-map .stop{
+    min-width:0; display:grid; align-content:start; gap:3px; cursor:pointer;
+    border:0; padding:0 0 4px; text-align:left; background:none; color:var(--ink-2); font-size:13px;
+  }
+  .stop::before{
+    content:""; height:5px; border-radius:6px; margin-bottom:5px;
+    background:linear-gradient(to right,var(--accent) var(--complete),#dcdce1 var(--complete));
+  }
+  .stop small,.stop em{font-size:11px; font-style:normal; color:var(--muted); overflow-wrap:anywhere}
+  .stop[aria-current=step] span,.stop[aria-current=step] small,.stop:hover span{font-weight:600; color:#005ebc}
+  .stop:hover span{text-decoration:underline; text-underline-offset:3px}
+  .next-step{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 18px; margin:2px 0 4px; background:#fff; border-radius:15px}
+  .next-step strong{font-size:15px; color:var(--ink)}
+  .next-step p{color:var(--ink-2); margin-top:4px}
+  .next-step button{flex-shrink:0}
+  #deadline:empty{display:none}
+  .journal button{border-color:var(--line); background:#fff}
+  .journal button.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .journal button:disabled{opacity:.55; cursor:wait}
+  .journal [role="status"]{color:var(--ink-2); overflow-wrap:anywhere}
+  .journal [role="status"]:empty{display:none}
+  .journal [role="status"].error,.store-warning,.detail-body .remaining.error{color:#a13614}
+  .store-warning{margin:8px auto; padding:8px 14px; max-width:900px; background:#fff1e9; border-radius:12px; font-size:13px; text-align:center; pointer-events:auto}
+  .unit-fields{margin-top:20px; gap:14px 24px; padding:16px 18px; border-radius:16px; background:var(--soft)}
+  .unit-fields label{display:flex; gap:8px; align-items:center; font-size:13px; flex-wrap:wrap; color:var(--ink-2)}
+  .unit-fields input,.unit-fields select{font:inherit; font-size:16px; color:var(--ink); padding:6px 8px; border:1px solid var(--line); background:#fff; border-radius:8px; max-width:100%}
+  .unit-fields input{width:100px}
+  .unit-fields input:disabled{background:transparent}
+  .unit-fields input[aria-invalid=true]{border-color:#a13614}
+  .unit-list{flex:1 0 100%; min-width:0; font-size:13px}
+  .unit-list summary{cursor:pointer; color:var(--accent)}
+  .unit-list .unit-hint{margin-top:8px; font-size:13px}
+  .unit-list .checks{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+  .unit-list label{padding:7px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; cursor:pointer}
+  .unit-list label:has(:checked){color:var(--accent); border-color:var(--accent)}
+  .unit-list input{accent-color:var(--accent); width:16px; height:16px; margin:0; cursor:pointer}
+  .detail-body .remaining{font-size:13px; margin-top:10px; color:var(--muted)}
+  .resource-links{gap:10px 18px}
+  .unit-summary:not(:empty){color:var(--accent); background:var(--accent-soft)}
+  .unit-summary:empty{display:none}
+  .pace-note{margin:18px auto 0; font-size:13px; color:var(--muted); max-width:960px; text-align:center}
+  .custom-pace{display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-top:20px}
+  .custom-pace input{font:inherit; font-size:16px; width:86px; padding:4px 8px; border:1px solid var(--line); border-radius:8px; color:var(--ink)}
+  .budgets{margin-top:14px; font-size:13px; color:var(--muted)}
+  .budgets summary{cursor:pointer; color:var(--accent)}
+  .budgets p{margin:6px 0 10px}
+  .budgets label{display:block; color:var(--ink-2)}
+  .budgets input{width:100%; min-width:0; margin-top:6px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px}
+  .budgets [role=alert]{color:#a13614}
+  .budgets [role=alert]:empty{display:none}
+  .hours-display{flex-wrap:wrap}
+  .hours-display span,.pace-totals strong,.bar-value{overflow-wrap:anywhere}
+  .pace-card,.pace-left,.pace-right,.pace-panel,.head-main,.week-grid > *{min-width:0}
+  .task-text,.detail-body p{overflow-wrap:anywhere}
+  .bar-row{grid-template-columns:16px minmax(68px,82px) minmax(0,1fr) 64px}
+  input[type=range]:focus-visible{outline:2px solid var(--accent); outline-offset:7px}
+
+  @media (max-width:1080px){
+    .nav-links{display:none}
+    .pace-card{grid-template-columns:1fr}
+    .pace-left{border-right:0; border-bottom:0}
+    .week-grid{grid-template-columns:1fr}
+    .week-copy{position:static}
+    .notes{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr; gap:36px}
+  }
+  @media (max-width:760px){
+    .nav-wrap{padding:0 12px; top:10px}
+    .m-break{display:block}
+    h1{font-size:clamp(40px,11vw,58px)}
+    .hero{padding-top:96px; padding-bottom:44px}
+    .hero-sub{font-size:14.5px; max-width:420px}
+    .hero-meta{font-size:10.5px}
+    .hero-shot{margin-top:40px}
+    .hero-stats{margin-top:44px; padding-top:22px}
+    .stat{padding:0 8px}
+    .stat .num{font-size:23px}
+    .stat .label{font-size:10.5px}
+    .float-tag{display:none}
+    .term-body{min-height:224px; max-height:290px; padding:16px 16px; gap:9px}
+    .term-line{font-size:10.4px; gap:8px}
+    .term-tag{flex-basis:36px; font-size:7.8px}
+    .term-head,.term-foot{padding-left:14px; padding-right:14px}
+    .section{padding:82px 0 64px}
+    .wrap{padding-left:20px; padding-right:20px}
+    .nav-wrap{padding-left:12px; padding-right:12px; top:6px}
+    .nav{height:56px; gap:8px; padding:0 12px; border-radius:16px}
+    .brand-text em{display:none}
+    .brand-text strong{font-size:14px}
+    .nav-cta{height:36px; padding:0 12px; font-size:12px}
+    .progress-pill{display:none}
+    .announce-inner{font-size:11px; padding:7px 38px; gap:6px}
+    .announce-extra{display:none}
+    .toolbar{margin-top:30px; flex-direction:column; align-items:stretch; gap:10px}
+    .ghost{align-self:flex-end}
+    .timeline{max-width:none}
+    .spine{left:22px}
+    .stage{padding-left:58px}
+    .node{left:0; width:44px; height:44px; font-size:11px}
+    .stage-head{padding:20px 18px; gap:12px}
+    .repo{display:none}
+    .detail-body{padding:0 18px 22px}
+    .split{padding-left:58px; letter-spacing:.08em}
+    .after{padding-left:0}
+    .after-inner{padding:20px; gap:12px; flex-direction:column}
+    .after-badge{align-self:flex-start}
+    .footer{padding-top:56px}
+  }
+  @media (max-width:760px){
+    .nav-wrap{padding:0 12px; top:10px}
+    .nav{height:54px; padding:0 12px; gap:10px; border-radius:16px}
+    .brand-text strong{font-size:13px}
+    .nav-cta{height:30px; padding:0 12px; font-size:11.5px}
+    .announce-inner{min-height:36px; padding:7px 36px}
+    h1{font-size:clamp(40px,11vw,58px); letter-spacing:-.03em}
+    .hero{padding-top:92px; padding-bottom:40px}
+    .hero-sub{font-size:15px; max-width:420px; line-height:1.6}
+    .hero-actions{gap:20px}
+    .btn-ghost{font-size:15px}
+    .hero-stats{padding-top:24px}
+    .section{padding:84px 0 64px}
+    .pace-card{gap:16px}
+    .pace-left{border-bottom:0; border-radius:24px; padding:28px}
+    .pace-panel{border-radius:24px; padding:26px}
+    .journal{padding:20px; font-size:12.5px}
+    .journal-actions{gap:8px}
+    .journal button{padding:9px 12px}
+    .route-map{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .route-map .stop{font-size:12px}
+    .next-step{align-items:flex-start; flex-direction:column}
+    .unit-fields{padding:14px}
+    .detail-foot{gap:20px}
+    .stage-head h3{overflow-wrap:anywhere}
+    .stage-head{gap:8px}
+    .bar-row{gap:6px; grid-template-columns:14px 72px minmax(0,1fr) 56px}
+    .pace-totals{gap:10px}
+    .pace-totals strong{font-size:clamp(21px,6.4vw,28px)}
+    .stat{min-width:0; padding:0 4px}
+    .stat .num{font-size:clamp(18px,5.6vw,23px)}
+    .note{border-radius:20px}
+    .footer{padding-top:56px}
+  }
+  @media (max-width:350px){
+    h1 .mark{display:block; width:max-content; margin:0 auto}
+    h1 .m-break{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important}
+    html{scroll-behavior:auto}
+    .reveal{opacity:1; transform:none}
+  }
+</style>
+</head>
+<body id="top">
+<div class="readbar" id="readbar" aria-hidden="true"></div>
+
+<header class="nav-wrap">
+  <div class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2.4l2.4 7.2 7.2 2.4-7.2 2.4L12 21.6l-2.4-7.2L2.4 12l7.2-2.4L12 2.4z" fill="#ffffff"/></svg>
+      </span>
+      <span class="brand-text"><strong>AI 学习路线</strong><em>DATAWHALE</em></span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#pace">节奏</a>
+      <a href="#route">路线</a>
+      <a href="#progress">进度</a>
+      <a href="#week">本周</a>
+    </nav>
+    <div class="nav-right">
+      <button class="progress-pill" id="progressPill" type="button" aria-label="查看路线进度">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="ring-bg" cx="18" cy="18" r="15"/>
+          <circle class="ring-fg" id="ringFg" cx="18" cy="18" r="15"/>
+        </svg>
+        <span id="navCount">0 / 6</span>
+      </button>
+      <a class="nav-cta magnetic" href="#week">开始学习 <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+  <p id="storageWarning" class="store-warning" role="alert" hidden></p>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-badges">
+        <span class="badge"><i aria-hidden="true"></i>尤其适合 零基础 / 转行</span>
+        <span class="badge dark"><i aria-hidden="true"></i>本周 <span data-hours-label>4</span> 小时</span>
+      </div>
+
+      <h1>先做出一个 <span class="mark">Agent</span><br class="m-break">再走向算法岗</h1>
+
+      <p class="hero-sub">先动手做东西，遇到问题再补原理。<br>六阶段学到深度学习和 PyTorch，再规划算法方向。</p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary magnetic" href="#route">看六阶段路线 <span aria-hidden="true">↓</span></a>
+        <a class="btn btn-ghost magnetic" href="#week">先做本周任务</a>
+      </div>
+      <p class="hero-meta">6 个阶段<span>·</span>从头学习预计 <b data-total-label>35–58</b> 周<span>·</span>共 46 个单元</p>
+
+      <div class="hero-shot">
+        <div class="shot-glow" aria-hidden="true"></div>
+        <div class="terminal" id="terminal">
+          <div class="term-head">
+            <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="term-title">agent_demo.py · 模拟演示</span>
+            <button class="term-run" id="runDemo" type="button">▶ 播放</button>
+          </div>
+          <div class="term-body" id="termBody" aria-live="polite"></div>
+          <div class="term-foot">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="termStatus">待运行 · 点一下看看</span>
+            <span class="spacer">ReAct loop</span>
+          </div>
+        </div>
+        <span class="float-tag t1"><i></i><b>C01</b> Python</span>
+        <span class="float-tag t2"><i></i><b>C31</b> Agent</span>
+        <span class="float-tag t3"><i></i><b>C12</b> PyTorch</span>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat"><div class="num" id="statStages">0</div><div class="label">个阶段</div></div>
+        <div class="stat"><div class="num"><span id="heroAgent">12–20</span><small>周</small></div><div class="label">学完 Agent 主线</div></div>
+        <div class="stat"><div class="num"><span id="heroTotal" data-total-label>35–58</span><small>周</small></div><div class="label">学到 C11 / C12</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pace">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker"><i aria-hidden="true"></i>01 / 节奏</p>
+        <h2>你的时间，<span class="mark">决定</span>这条路多长</h2>
+        <p class="sub">每个单元暂估 3–5 小时。学完一个阶段后，当周剩余时间可接着学下一阶段。全程按总小时数排期，最后再折算成整周。</p>
+      </div>
+
+      <div class="pace-card reveal">
+        <div class="pace-left">
+          <div class="hours-display"><span id="hours">4</span><small>小时 / 周</small></div>
+          <p class="pace-hint" id="paceHint">零基础建议先稳住连续性，3–5 小时就够。</p>
+          <div class="presets" role="group" aria-label="节奏预设">
+            <button class="preset is-active" data-hours="4" type="button">稳一点</button>
+            <button class="preset" data-hours="9" type="button">快一点</button>
+          </div>
+          <input id="paceRange" type="range" min="3" max="10" step="1" value="4" aria-label="每周学习小时数">
+          <div class="ticks" aria-hidden="true"><span>3h</span><span>4h</span><span>5h</span><span>6h</span><span>7h</span><span>8h</span><span>9h</span><span>10h</span></div>
+          <label class="custom-pace">常规每周 <input id="customHours" type="number" inputmode="decimal" min="0" max="168" step="any" value="4" required> 小时，0 表示暂停整份计划</label>
+          <details class="budgets">
+            <summary id="budgetTitle">单独调整未来几周</summary>
+            <p id="budgetHint">例如填 2, 0, 6，本周学 2 小时，下周休息，第三周学 6 小时，之后恢复常规。换周时手动移除已过去的周，清空可恢复常规。</p>
+            <label>从本周起每周有几小时？
+              <input id="weeklyBudgets" type="text" placeholder="2, 0, 6" autocomplete="off" aria-describedby="budgetHint budgetError">
+            </label>
+            <p id="budgetError" role="alert"></p>
+          </details>
+        </div>
+        <div class="pace-right">
+          <div class="pace-panel">
+            <div class="pace-totals">
+              <div><span>从零到 Agent</span><strong id="agentWeeks">12–20 周</strong></div>
+              <div><span>从零到 C11 / C12</span><strong id="totalWeeks">35–58 周</strong><em id="totalMonths">约 8–13 个月</em></div>
+            </div>
+            <div class="chart" id="chart" aria-label="各阶段周数对比"></div>
+          </div>
+        </div>
+      </div>
+      <p class="pace-note">条形图按每个阶段从本周独立开始估算。第 6 阶段暂按 20 个单元计算，补充练习、额外项目及 C40–C43 另计。<a href="#progress">查看剩余周数</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="route">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker"><i aria-hidden="true"></i>02 / 路线</p>
+        <h2>先有反馈，<span class="mark">再补底子</span></h2>
+        <p class="sub">展开阶段，记录学完的单元和实际用时。完成实践并通过自检后，再标记阶段达标。</p>
+      </div>
+
+      <div class="journal" id="progress" aria-label="学习进度">
+        <div class="journal-top">
+          <h3 id="progressSummary" aria-live="polite"><span id="unitCount">已学 0 / 46 个单元</span> · <span id="passedCount">0 / 6 个阶段达标</span></h3>
+          <div class="journal-actions">
+            <input type="file" id="planFile" accept=".md,.markdown,text/markdown" hidden>
+            <button class="done-btn" id="openPlan" type="button">打开计划文件</button>
+            <button class="done-btn primary" id="exportPlan" type="button">导出进度快照</button>
+          </div>
+        </div>
+        <nav id="routeMap" class="route-map" aria-label="六阶段学习地图"></nav>
+        <div class="next-step">
+          <div aria-live="polite"><strong id="nextTitle"></strong><p id="nextOutcome"></p></div>
+          <button id="nextStage" class="done-btn primary" type="button">继续学习 →</button>
+        </div>
+        <p id="remainingSummary"></p>
+        <p id="deadline"></p>
+        <p>进度保存在此浏览器。打开对应的 Markdown 计划可导出带备注的副本，原文件保持不变。刷新后需重新选择文件。</p>
+        <p id="fileStatus" role="status"></p>
+        <div id="fileConflict" hidden>
+          <div class="journal-actions">
+            <button class="done-btn" id="useFile" type="button">使用文件进度</button>
+            <button class="done-btn" id="usePage" type="button">沿用网页进度</button>
+            <button class="ghost" id="cancelFile" type="button">取消打开</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar reveal">
+        <div class="filters" role="group" aria-label="筛选路线">
+          <button class="chip is-active" data-filter="all" aria-pressed="true" type="button">全部</button>
+          <button class="chip" data-filter="agent" aria-pressed="false" type="button">做出 Agent</button>
+          <button class="chip" data-filter="algo" aria-pressed="false" type="button">走向算法岗</button>
+        </div>
+        <button class="ghost" id="expandAll" type="button">展开全部</button>
+      </div>
+
+      <div class="timeline" id="timeline">
+        <div class="spine" aria-hidden="true"><span class="spine-fill" id="spineFill"></span></div>
+      </div>
+
+      <div class="after reveal" id="after">
+        <div class="after-inner">
+          <span class="after-badge">之后</span>
+          <div>
+            <h3>C40 → C41 → C42 → C43</h3>
+            <p>以上六阶段学到 C11 / C12。之后用 happy-llm 学习 C40–C42，目标是从零训练一个小模型。C43 可选 diy-llm。这些阶段另行排期。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="week">
+    <div class="wrap">
+      <div class="week-grid">
+        <div class="week-copy">
+          <div class="section-head reveal">
+            <p class="kicker"><i aria-hidden="true"></i>03 / 本周</p>
+            <h2>先让第一行代码<span class="mark">跑起来</span></h2>
+            <p class="sub" id="weekHint">下面是 4 小时的起步清单。时间少就顺延，有余力再试选做任务。</p>
+          </div>
+          <div class="week-progress reveal">
+            <div class="week-progress-top"><span>第一周必做任务</span><strong id="weekCount">0 / 3</strong></div>
+            <div class="week-bar"><i id="weekBar"></i></div>
+          </div>
+        </div>
+
+        <div class="checklist reveal" id="weekList">
+          <label class="task">
+            <input type="checkbox" data-task="t1">
+            <span class="box" aria-hidden="true"></span>
+            <span class="task-text"><strong>装好环境 · 约 45 分钟</strong><em>Python 3.10 以上 + VS Code（或 Thonny），终端跑通 <code>python3 --version</code>，建一个 <code>ai-learning</code> 文件夹。</em></span>
+          </label>
+          <label class="task">
+            <input type="checkbox" data-task="t2">
+            <span class="box" aria-hidden="true"></span>
+            <span class="task-text"><strong>读第 0–1 章 · 约 90 分钟</strong><em>打开 learn-python-the-smart-way-v2，跟着把示例敲一遍，没读完下次继续。</em></span>
+          </label>
+          <label class="task">
+            <input type="checkbox" data-task="t3">
+            <span class="box" aria-hidden="true"></span>
+            <span class="task-text"><strong>写 hello.py · 约 105 分钟</strong><em>输入名字并打印问候，再改成「猜数字」小游戏，能运行、能改数字范围。</em></span>
+          </label>
+          <label class="task">
+            <input type="checkbox" data-task="t4">
+            <span class="box" aria-hidden="true"></span>
+            <span class="task-text"><strong>选做 · 试一次 API 调用</strong><em>参照 llm-universe 的示例，调用一次大模型 API。避免把密钥写进共享代码。</em></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="notes">
+        <div class="note warn reveal">
+          <div class="ico" aria-hidden="true">!</div>
+          <h3>教程进度提醒</h3>
+          <p>2026-12-03 核对计划时，learn-python-the-smart-way-v2 的第 7–9 章还在制作。请以教程最新目录为准。</p>
+          <p>第 1 阶段先学第 0–6 章，再用 Python 官方教程补容器和文件读写。</p>
+        </div>
+        <div class="note reveal">
+          <div class="ico" aria-hidden="true">◎</div>
+          <h3>两条线的关系</h3>
+          <p>前 4 阶段是应用 / Agent 线，结束时具备投递「AI 应用开发 / Agent 开发」入门岗的作品基础；第 5 阶段起才是算法线。</p>
+          <p><strong>不承诺就业或薪资。</strong>两条线共用 C01，C20 用在应用线。</p>
+        </div>
+        <div class="note green reveal">
+          <div class="ico" aria-hidden="true">↗</div>
+          <h3>想更快？</h3>
+          <p>先完成前四个阶段，做出自己的 Agent。也可以<a href="#pace">调整每周时数</a>，比较不同安排需要多久。</p>
+          <p>买显卡不急：前 4 阶段不需要 GPU，到深度学习阶段再确认。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h2 class="footer-title">先跑起来，<br><em>再谈路线。</em></h2>
+        <p class="footer-sub">学完几个单元后，填入实际用时。页面会重算该阶段剩余周数。<a href="#progress">导出进度</a>交给学习助手，可接着调整后面的安排。</p>
+      </div>
+      <div class="footer-meta">
+        <p><strong>出处</strong>：Datawhale 知识卡（capability-map / repos / goals）核对于 2026-11-23；各教程 README 网页查看于 2026-12-03。</p>
+        <p>v2 完成到第 6 章、hello-agents 共 16 章、llm-universe 第 1–5 章。gh 未登录，未使用实时仓库状态。</p>
+        <p><a href="#progress">前往进度区导入 Markdown 计划</a> · 计划生成于 2026-12-03</p>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>DATAWHALE · AI LEARNING ROUTE</span><span>6 STAGES / <span data-total-label>35–58</span> WEEKS</span></div>
+  </div>
+</footer>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+  "use strict";
+
+  var STAGES = [
+    {
+      id:"1", track:"agent", tag:"共用基础", tagClass:"common", phase:"阶段 01", code:"C01",
+      title:"Python 基础", short:"Python", repo:"learn-python-the-smart-way-v2",
+      link:"https://datawhalechina.github.io/learn-python-the-smart-way-v2/",
+      span:"第 0–6 章 + 补充", units:7, firstChapter:0,
+      extra:{label:"Python 补充教程",link:"https://docs.python.org/zh-cn/3/tutorial/"},
+      outcome:"能独立写 50 行内的小脚本（含函数、列表 / 字典、读写文件），并用 pip 装过一个包。",
+      why:"先在终端运行脚本、用 pip 装包，再用 Python 官方教程补列表、字典和文件读写。补充练习时间另计。"
+    },
+    {
+      id:"2", track:"agent", tag:"应用基础", tagClass:"agent", phase:"阶段 02", code:"C20",
+      title:"大模型 API 与 Prompt", short:"API / Prompt", repo:"llm-universe",
+      link:"https://datawhalechina.github.io/llm-universe/",
+      span:"第 1–2 章", units:2, firstChapter:1,
+      outcome:"能用 Python 调一次大模型 API，并写出结构清晰的提示词。",
+      why:"先跟着 llm-universe 建虚拟环境、启动示例，再用第 1–2 章练习 API 调用和提示词。不需要独立显卡。"
+    },
+    {
+      id:"3", track:"agent", tag:"Agent 线", tagClass:"agent", phase:"阶段 03", code:"C30",
+      title:"Agent 原理与经典范式", short:"Agent 原理", repo:"hello-agents",
+      link:"https://hello-agents.datawhale.cc",
+      span:"第 1–4 章", units:4, firstChapter:1,
+      outcome:"能解释 ReAct 等范式，手写过一个调用工具的简单 Agent。",
+      why:"先知道 ReAct 在干什么，再用框架，才不会变成「只会拖组件」。hello-agents 的前置写得很明确：会基础 Python、知道怎么通过 API 调用 LLM。"
+    },
+    {
+      id:"4", track:"agent", tag:"Agent 线", tagClass:"agent", phase:"阶段 04", code:"C31",
+      title:"Agent 框架与工程实践", short:"Agent 框架", repo:"hello-agents",
+      link:"https://hello-agents.datawhale.cc",
+      span:"第 5–7 章", units:3, firstChapter:5,
+      extra:{label:"Git 入门",link:"https://datawhalechina.github.io/faster-git/"},
+      outcome:"用一个框架（LangGraph / AutoGen / AgentScope 任一）做过带工具调用的 Agent。",
+      why:"第 5 章讲低代码平台，第 6 章用现成框架开发，第 7 章自己搭框架。只想跑通 LangGraph 工具调用时，可先读第 6 章，按第 2 个单元勾选。本计划仍保留三章。另留 2–3 小时用 faster-git 练习项目版本管理。"
+    },
+    {
+      id:"5", track:"algo", tag:"算法线", tagClass:"algo", phase:"阶段 05", code:"C10",
+      title:"机器学习基础", short:"机器学习", repo:"吃瓜教程",
+      link:"https://www.datawhale.cn/learn/summary/2",
+      span:"西瓜书第 1–10 章", units:10, firstChapter:1,
+      extra:{label:"数学基础",link:"https://datawhalechina.github.io/math-for-ai/#/"},
+      outcome:"能解释过拟合、交叉验证，用 sklearn 训练一个分类模型。",
+      why:"官方培养方案的基础课；南瓜书当公式词典，不要求先刷完数学。C05 不单列阶段，遇到梯度 / 矩阵 / 条件概率再回 math-for-ai 查对应章节。"
+    },
+    {
+      id:"6", track:"algo", tag:"算法线", tagClass:"algo", phase:"阶段 06", code:"C11 + C12",
+      title:"深度学习基础 + PyTorch", short:"深度学习", repo:"leedl + pytorch",
+      link:"https://github.com/datawhalechina/leedl-tutorial",
+      span:"约 20 个单元", units:20, firstChapter:null,
+      extra:{label:"PyTorch 教程",link:"https://datawhalechina.github.io/thorough-pytorch/"},
+      outcome:"能解释反向传播、CNN / RNN / 注意力的作用；能用 PyTorch 写一个训练循环。",
+      why:"用 leedl 补原理，用 thorough-pytorch 练框架。请先核对所用 PDF 和练习范围。两本教材的任务耗时差异较大时，将各自用时记在备注里，累计用时留空。"
+    }
+  ];
+
+  var CIRC = 94.25;
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var clamp = function(n, a, b){ return Math.max(a, Math.min(b, n)); };
+  var rangeText = function(a, b){ return a === b ? String(a) : a + "–" + b; };
+  var PLAN_ID = "agent-algo-6";
+  var STORAGE_KEY = "ai-plan:" + PLAN_ID + ":v1";
+  var lastStored = null;
+  var protectedStorage = false;
+  var conflictNotice = "其他页面已更改进度，当前页不会覆盖它。请先导出本页记录，或刷新使用浏览器里的新进度。";
+  var TASK_IDS = ["t1", "t2", "t3", "t4"];
+  var taskInputs = $$("#weekList input[type=checkbox]");
+
+  function defaultPlan(){
+    return {
+      planId:PLAN_ID, weeklyHours:4,
+      stages:STAGES.map(function(s){
+        return {id:s.code.replace(/\s/g, ""), units:s.units, completedUnits:0, actualHours:null, passed:false};
+      }),
+      weekTasks:[]
+    };
+  }
+
+  // JSON.parse validates syntax but silently keeps the last duplicate field.
+  // Scan full quoted tokens so braces in values and escaped key names are handled correctly.
+  function parseProgress(raw){
+    var parsed = JSON.parse(raw);
+    var objects = [];
+    var tokens = /"(?:[^"\\]|\\.)*"\s*:?|[{}]/g;
+    var match;
+    while((match = tokens.exec(raw))){
+      var token = match[0];
+      if(token === "{") objects.push(new Set());
+      else if(token === "}") objects.pop();
+      else if(token.endsWith(":")){
+        var key = JSON.parse(token.slice(0, -1));
+        var fields = objects[objects.length - 1];
+        if(fields.has(key)) throw Error("进度块中字段「" + key + "」重复，请先核对原文件。");
+        fields.add(key);
+      }
+    }
+    return checkedPlan(parsed);
+  }
+
+  function doneCount(s){
+    return s.completedUnits + (s.extraCompletedUnits || []).length;
+  }
+  function measuredSample(s){
+    var sample = s.actualHours !== null ? {hours:s.actualHours, units:doneCount(s)} : s.sample;
+    if(!sample) return null;
+    var outside = sample.units === 1 && (sample.hours < 3 || sample.hours > 5);
+    return {hours:sample.hours, units:sample.units, outside:outside};
+  }
+  function doneSet(s){
+    var done = new Set(s.extraCompletedUnits || []);
+    for(var n = 1; n <= s.completedUnits; n++) done.add(n);
+    return done;
+  }
+  function unitLabel(stage, n){
+    var chapter = stage.firstChapter;
+    return "单元 " + n + (chapter === null ? "" : " · 第 " + (chapter + n - 1) + " 章");
+  }
+
+  function validBudgets(list){
+    return Array.isArray(list) && list.length <= 104 &&
+      list.every(function(n){ return Number.isFinite(n) && n >= 0 && n <= 168; });
+  }
+
+  // The page has a fixed syllabus. Never attach unrelated progress to a matching row number.
+  function mapOnly(reason){
+    var error = Error(reason + " 请用 plan.py --map 查看完整路线，例如 python3 scripts/plan.py 计划.md --map 学习地图.html。");
+    error.mapOnly = true;
+    throw error;
+  }
+  function checkedPlan(data){
+    var model = defaultPlan();
+    if(!data || data.planId !== PLAN_ID || !Array.isArray(data.stages) || data.stages.length !== STAGES.length){
+      mapOnly("此页只支持从 Python 到 C11 / C12 的六阶段计划。");
+    }
+    // Only open data the fixed editor can round-trip, including when the
+    // learner chooses to keep the current page's progress during import.
+    var planFields = ["planId", "weeklyHours", "weeklyBudgets", "deadlineWeeks", "stages", "archivedStages", "weekTasks"];
+    var stageFields = ["id", "units", "completedUnits", "extraCompletedUnits", "actualHours", "sample", "passed"];
+    if(Object.keys(data).some(function(k){ return !planFields.includes(k); })){
+      mapOnly("计划含有本页无法处理的目标、能力证据或其他扩展信息。");
+    }
+    if(!Number.isFinite(data.weeklyHours) || data.weeklyHours < 0 || data.weeklyHours > 168){
+      throw Error("每周时数应在 0 到 168 之间。");
+    }
+    if("weeklyBudgets" in data && !validBudgets(data.weeklyBudgets)){
+      throw Error("逐周时间最多设置 104 周，每周应为 0–168 小时。");
+    }
+    if("deadlineWeeks" in data && (!Number.isSafeInteger(data.deadlineWeeks) || data.deadlineWeeks < 0)){
+      throw Error("剩余期限应为非负整数周。");
+    }
+    if("archivedStages" in data && (!Array.isArray(data.archivedStages) || data.archivedStages.length)){
+      mapOnly("此页只支持固定六阶段，无法接续含归档阶段的计划。");
+    }
+    data.stages.forEach(function(s, i){
+      if(!s || s.id !== model.stages[i].id || s.units !== STAGES[i].units){
+        mapOnly("阶段编号、顺序或单元总数与本页不符。");
+      }
+      if(Object.keys(s).some(function(k){ return !stageFields.includes(k); }) ||
+         (s.sample && Object.keys(s.sample).some(function(k){ return k !== "hours" && k !== "units"; }))){
+        mapOnly(s.id + " 含有本页无法处理的任务类型、复检、多目标或其他扩展信息。");
+      }
+      if(!Number.isInteger(s.completedUnits) || s.completedUnits < 0 || s.completedUnits > s.units){
+        throw Error(s.id + " 的连续完成数不正确。");
+      }
+      if("extraCompletedUnits" in s && (!Array.isArray(s.extraCompletedUnits) ||
+        s.extraCompletedUnits.some(function(n, index, list){
+          return !Number.isInteger(n) || n > s.units || n <= (index ? list[index - 1] : s.completedUnits + 1);
+        }))){
+        throw Error(s.id + " 的跳读序号有误，请按升序填写未并入连续进度的单元，不能重复或超出范围。");
+      }
+      var done = doneCount(s);
+      if(typeof s.passed !== "boolean" || (s.passed && done !== s.units) ||
+        (s.actualHours !== null && (!Number.isFinite(s.actualHours) || s.actualHours <= 0 || !done))){
+        throw Error(s.id + " 的完成数、累计小时或自检状态不正确。");
+      }
+      if("sample" in s && (!s.sample || !Number.isInteger(s.sample.units) || s.sample.units <= 0 ||
+        s.sample.units >= done || !Number.isFinite(s.sample.hours) || s.sample.hours <= 0 ||
+        (s.actualHours !== null && s.actualHours <= s.sample.hours))){
+        throw Error(s.id + " 的历史用时应只覆盖部分已学单元，且小于新累计用时。");
+      }
+    });
+    if(data.weekTasks === undefined) data.weekTasks = [];
+    if(!Array.isArray(data.weekTasks) || data.weekTasks.some(function(id){ return !TASK_IDS.includes(id); }) ||
+       new Set(data.weekTasks).size !== data.weekTasks.length){
+      throw Error("首周任务应为不重复的 t1–t4 编号。");
+    }
+    return data;
+  }
+
+  var warning = $("#storageWarning");
+  function storageWarning(message){
+    warning.hidden = !message;
+    warning.textContent = message;
+  }
+  function loadPlan(){
+    var model = defaultPlan();
+    try{
+      lastStored = localStorage.getItem(STORAGE_KEY);
+      // Keep the existing v1 key. Recompute forecasts from the saved work and
+      // self-checks on every load, without rewriting a previous session.
+      if(lastStored !== null) return parseProgress(lastStored);
+      // Recover valid fields independently from earlier versions of this page.
+      function legacy(key, fallback){
+        var raw = localStorage.getItem(key);
+        if(raw === null) return fallback;
+        try{
+          var value = JSON.parse(raw);
+          if(Array.isArray(fallback)){
+            if(Array.isArray(value)) return value;
+          }else{
+            if(typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value)) value = Number(value);
+            if(Number.isFinite(value) && value >= 0 && value <= 168) return value;
+          }
+        }catch(e){}
+        storageWarning("部分旧进度无法读取，已跳过异常字段。可从 Markdown 副本恢复。");
+        return fallback;
+      }
+      var completed = legacy("ai-plan-done", []).map(String);
+      model.stages.forEach(function(s, i){
+        if(completed.includes(STAGES[i].id)) s.completedUnits = s.units;
+      });
+      if(model.stages.some(function(s){ return s.completedUnits; })){
+        $("#fileStatus").textContent = "已载入旧版完成记录。请展开对应阶段，确认已完成实践和自检。";
+      }
+      var week = legacy("ai-plan-week", []);
+      model.weekTasks = TASK_IDS.filter(function(id){ return week.includes(id); });
+      model.weeklyHours = legacy("ai-plan-hours", 4);
+      return model;
+    }catch(e){
+      lastStored = null; // Never replace an unreadable stored plan with the fallback on the next edit.
+      protectedStorage = true;
+      storageWarning("无法读取浏览器进度，已显示默认计划。本页改动不会覆盖原记录，请另行导出。" +
+        (e.mapOnly ? e.message : "若有 Markdown 副本，请先导入恢复。"));
+      return defaultPlan();
+    }
+  }
+  var plan = loadPlan();
+  window.addEventListener("storage", function(e){
+    if((e.key === STORAGE_KEY || e.key === null) && e.newValue !== lastStored) storageWarning(conflictNotice);
+  });
+  function savePlan(){
+    if(protectedStorage) return;
+    try{
+      if(localStorage.getItem(STORAGE_KEY) !== lastStored){
+        storageWarning(conflictNotice);
+        return;
+      }
+      var next = JSON.stringify(plan);
+      localStorage.setItem(STORAGE_KEY, next);
+      lastStored = next;
+      storageWarning("");
+    }catch(e){
+      storageWarning("浏览器无法保存进度，刷新后可能丢失。请先导出 Markdown。");
+    }
+  }
+
+  // Match plan.py's decimal arithmetic. A shared integer scale covers fractional
+  // hours and measured hours divided by the number of units in each sample.
+  function schedule(remaining){
+    var places = 0;
+    function decimal(n){
+      var parts = String(n).split("e");
+      var digits = parts[0].split(".");
+      var fraction = digits[1] || "";
+      var shift = fraction.length - Number(parts[1] || 0);
+      places = Math.max(places, shift);
+      return {value:BigInt(digits[0] + fraction), shift:shift};
+    }
+    var regular = decimal(plan.weeklyHours);
+    var budgets = (plan.weeklyBudgets || []).map(decimal);
+    var divisor = 1n;
+    var samples = plan.stages.map(function(s){
+      if(!remaining) return null;
+      var sample = measuredSample(s);
+      if(!sample) return null;
+      divisor *= BigInt(sample.units);
+      return {hours:decimal(sample.hours), units:BigInt(sample.units), outside:sample.outside};
+    });
+    function ticks(d){ return d.value * divisor * 10n ** BigInt(places - d.shift); }
+    var hour = ticks(decimal(1));
+    var weekly = ticks(regular);
+    var slots = budgets.map(ticks);
+    var work = plan.stages.map(function(s, i){
+      var count = BigInt(remaining ? s.units - doneCount(s) : s.units);
+      var sample = samples[i];
+      if(!sample) return [3n * hour * count, 5n * hour * count];
+      var measured = ticks(sample.hours) * count / sample.units;
+      if(sample.outside){
+        var upper = 5n * hour * count;
+        return [3n * hour * count, measured > upper ? measured : upper];
+      }
+      return [measured, measured];
+    });
+    function weeks(left){
+      if(!left) return 0;
+      for(var i = 0; i < slots.length; i++){
+        left -= slots[i];
+        if(left <= 0n) return i + 1;
+      }
+      return slots.length + Number((left + weekly - 1n) / weekly);
+    }
+    function span(row){ return weekly ? row.map(weeks) : null; }
+    function total(rows){
+      return span(rows.reduce(function(sum, row){
+        return [sum[0] + row[0], sum[1] + row[1]];
+      }, [0n, 0n]));
+    }
+    // An unfinished assessment hides later completion dates. It does not
+    // change the hours already budgeted for the units in the plan.
+    var cumulative = work.map(function(_, i){ return total(work.slice(0, i + 1)); });
+    var pending = false, blocked = false;
+    var ends = cumulative.map(function(end, i){
+      if(!remaining || !weekly) return end;
+      var stage = plan.stages[i];
+      if(doneCount(stage) === stage.units){
+        if(!stage.passed) pending = true;
+        return [0, 0];
+      }
+      if(!pending) return end;
+      blocked = true;
+      return null;
+    });
+    return {rows:work.map(span), ends:ends, blocked:blocked, agent:cumulative[3], all:cumulative[cumulative.length - 1]};
+  }
+  function thisWeekHours(data){
+    return data.weeklyHours && data.weeklyBudgets?.length ? data.weeklyBudgets[0] : data.weeklyHours;
+  }
+  function paceText(data){
+    if(!data.weeklyHours) return "计划已暂停";
+    var budgets = data.weeklyBudgets || [];
+    return budgets.length ? "本周可用 " + budgets[0] + " 小时，前 " + budgets.length + " 周按单独安排，之后每周 " + data.weeklyHours + " 小时" :
+      "每周 " + data.weeklyHours + " 小时";
+  }
+  function deadlineText(total){
+    if(plan.deadlineWeeks === undefined) return "";
+    var weeks = plan.deadlineWeeks;
+    var result = !total ? "计划暂停，恢复后再核对" :
+      total[0] > weeks ? "时间不足，建议缩小范围或增加时间" :
+      plan.stages.some(function(s){ return !s.passed && doneCount(s) === s.units; }) ? "待核对，请先确认实践验收所需时间" :
+      total[1] > weeks ? "时间紧，建议优先完成核心练习" : "已排单元可按期完成，验收另计";
+    return "剩余期限 " + weeks + " 周。" + result + "。";
+  }
+  function weekText(row){
+    return row ? rangeText(row[0], row[1]) + " 周" : "已暂停";
+  }
+  function remainingText(remaining){
+    if(!plan.weeklyHours) return "计划已暂停，进度保留";
+    var total = remaining.all;
+    if(remaining.blocked) return "已排单元小计 " + weekText(total) + "，验收用时另计。通过前置阶段的实践验收后，再显示后续阶段的预计完成周次";
+    if(total[1]) return "已排单元预计还需 " + weekText(total);
+    return plan.stages.every(function(s){ return s.passed; }) ?
+      "全部阶段已达标" : "已学完全部单元，实践验收用时待估";
+  }
+  function statusText(s){
+    if(s.passed) return "已达标";
+    if(doneCount(s) === s.units) return "待验收";
+    return doneCount(s) ? "进行中" : "未开始";
+  }
+
+  /* ---------------- timeline ---------------- */
+  var timeline = $("#timeline");
+  var html = STAGES.map(function(s, i){
+    var choices = Array.from({length:s.units + 1}, function(_, n){
+      return '<option value="' + n + '">' + n + ' / ' + s.units + '</option>';
+    }).join("");
+    var checks = Array.from({length:s.units}, function(_, n){
+      return '<label><input type="checkbox" data-unit="' + (n+1) + '">' + unitLabel(s, n+1) + '</label>';
+    }).join("");
+    return '' +
+      '<article class="stage reveal" data-id="' + s.id + '" data-track="' + s.track + '" style="transition-delay:' + (i * 55) + 'ms">' +
+        '<button class="node" type="button" aria-label="' + s.phase + ' ' + s.title + '" aria-expanded="false" aria-controls="detail-' + s.id + '"><span>' + String(i + 1).padStart(2, "0") + '</span></button>' +
+        '<div class="card">' +
+          '<div class="stage-head" role="button" tabindex="0" aria-expanded="false" aria-controls="detail-' + s.id + '">' +
+            '<div class="head-main">' +
+              '<p class="stage-eyebrow">' + s.phase + ' · ' + s.code + ' <span class="tag ' + s.tagClass + '">' + s.tag + '</span></p>' +
+              '<h3>' + s.title + '</h3>' +
+              '<div class="meta"><span class="chip-static weeks"></span><span class="chip-static">' + s.span + '</span><span class="chip-static unit-summary"></span></div>' +
+            '</div>' +
+            '<div class="head-side"><span class="repo">' + s.repo + '</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>' +
+          '</div>' +
+          '<div class="detail" id="detail-' + s.id + '" inert><div class="detail-inner"><div class="detail-body">' +
+            '<p><b>完成标志</b>' + s.outcome + '</p>' +
+            '<p><b>为什么</b>' + s.why + '</p>' +
+            '<div class="unit-fields">' +
+              '<label>从开头连续学完 <select class="completed-units">' + choices + '</select></label>' +
+              '<label>累计实际用时 <input type="number" class="actual-hours" min="0" step="any" inputmode="decimal" placeholder="选填"> 小时</label>' +
+              '<details class="unit-list"><summary>逐个勾选已学单元（支持跳读）</summary>' +
+              '<p class="unit-hint">每个阶段从单元 1 开始，' +
+              (s.firstChapter === null ? '按照选定的专题顺序编号。' : '对应教材第 ' + s.firstChapter + ' 章。') +
+              '跳读已完成的单元也计入累计用时，补齐空缺后自动合并连续进度。</p>' +
+              '<div class="checks">' + checks + '</div></details>' +
+            '</div>' +
+            '<p class="remaining" id="remaining-' + s.id + '" aria-live="polite"></p>' +
+            '<div class="detail-foot">' +
+              '<div class="resource-links"><a class="link" href="' + s.link + '" target="_blank" rel="noopener">打开教程 <span aria-hidden="true">↗</span></a>' +
+              (s.extra ? '<a class="link" href="' + s.extra.link + '" target="_blank" rel="noopener">' + s.extra.label + ' ↗</a>' : '') + '</div>' +
+              '<button class="done-btn" data-done="' + s.id + '" aria-describedby="remaining-' + s.id + '" type="button" disabled>标记完成</button>' +
+            '</div>' +
+          '</div></div></div>' +
+        '</div>' +
+      '</article>';
+  }).join("");
+  timeline.insertAdjacentHTML("beforeend", html);
+
+  var split = document.createElement("div");
+  split.className = "split reveal";
+  split.id = "split";
+  split.innerHTML = '<span><i aria-hidden="true"></i>应用线 · 从这里转向算法线</span>';
+  var stageEls = $$(".stage", timeline);
+  stageEls[3].insertAdjacentElement("afterend", split);
+  var afterEl = $("#after");
+  var expandBtn = $("#expandAll");
+
+  function visibleStages(){
+    return stageEls.filter(function(el){ return !el.classList.contains("filtered"); });
+  }
+  function syncExpandButton(){
+    var allOpen = visibleStages().every(function(el){ return el.classList.contains("open"); });
+    expandBtn.textContent = allOpen ? "收起全部" : "展开全部";
+  }
+  function toggleStage(el, open){
+    if(open === undefined) open = !el.classList.contains("open");
+    el.classList.toggle("open", open);
+    $(".detail", el).toggleAttribute("inert", !open);
+    $$(".stage-head, .node", el).forEach(function(btn){ btn.setAttribute("aria-expanded", String(open)); });
+    syncExpandButton();
+  }
+  timeline.addEventListener("click", function(e){
+    var el = e.target.closest(".stage");
+    if(!el) return;
+    if(e.target.closest(".done-btn")){
+      var i = stageEls.indexOf(el);
+      var s = plan.stages[i];
+      if(doneCount(s) !== s.units) return;
+      s.passed = !s.passed;
+      refreshProgress();
+      savePlan();
+      if(s.passed && plan.stages.every(function(stage){ return stage.passed; })) celebrate(150);
+    }else if(e.target.closest(".node, .stage-head")){
+      toggleStage(el);
+      setTimeout(updateSpine, 560);
+    }
+  });
+  timeline.addEventListener("keydown", function(e){
+    if(e.key !== "Enter" && e.key !== " ") return;
+    var head = e.target.closest(".stage-head");
+    if(head){ e.preventDefault(); head.click(); }
+  });
+  expandBtn.addEventListener("click", function(){
+    var visible = visibleStages();
+    var open = visible.some(function(s){ return !s.classList.contains("open"); });
+    visible.forEach(function(s){ toggleStage(s, open); });
+    setTimeout(updateSpine, 560);
+  });
+
+  /* ---------------- route overview ---------------- */
+  function showStage(i){
+    var el = stageEls[i];
+    if(el.classList.contains("filtered")) $('.chip[data-filter="all"]').click();
+    toggleStage(el, true);
+    $(".stage-head", el).focus({preventScroll:true});
+    el.scrollIntoView({block:"start"});
+    setTimeout(updateSpine, 560);
+  }
+  function nextIndex(){ return plan.stages.findIndex(function(s){ return !s.passed; }); }
+  var stops = STAGES.map(function(stage, i){
+    var stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "stop";
+    stop.innerHTML = "<span>" + stage.short + "</span><small></small><em></em>";
+    stop.setAttribute("aria-controls", "detail-" + stage.id);
+    stop.addEventListener("click", function(){ showStage(i); });
+    $("#routeMap").appendChild(stop);
+    return stop;
+  });
+  $("#nextStage").addEventListener("click", function(){ showStage(nextIndex()); });
+  function renderMap(ends){
+    var next = nextIndex();
+    stops.forEach(function(stop, i){
+      var s = plan.stages[i];
+      stop.style.setProperty("--complete", doneCount(s) / s.units * 100 + "%");
+      if(i === next) stop.setAttribute("aria-current", "step");
+      else stop.removeAttribute("aria-current");
+      var status = statusText(s);
+      $("small", stop).textContent = (i === next && doneCount(s) < s.units ? "当前" : status) +
+        " " + doneCount(s) + "/" + s.units;
+      var end = ends[i] && doneCount(s) < s.units ? "约第 " + weekText(ends[i]) : "";
+      $("em", stop).textContent = end;
+      stop.setAttribute("aria-label", "查看" + STAGES[i].phase + " " + STAGES[i].title + "，" + status +
+        "，已学 " + doneCount(s) + " / " + s.units + " 个单元" + (end ? "，" + end + "学完" : ""));
+    });
+    var button = $("#nextStage");
+    button.hidden = next < 0;
+    if(next < 0){
+      $("#nextTitle").textContent = "已通过六个阶段的自检";
+      $("#nextOutcome").textContent = "导出学习记录，带上 Agent 和模型训练作品，再规划下一个目标。";
+      return;
+    }
+    var stage = STAGES[next], progress = plan.stages[next];
+    var pending = doneCount(progress) === progress.units;
+    var pause = !thisWeekHours(plan);
+    var start = stage.firstChapter === null ? "单元 " + (progress.completedUnits + 1) : "第 " + (stage.firstChapter + progress.completedUnits) + " 章";
+    var action = pending ? "完成实践自检" : "从" + start + (doneCount(progress) ? "继续" : "开始");
+    $("#nextTitle").textContent = stage.title + " · " + (pause ? "恢复后" : "") + action;
+    $("#nextOutcome").textContent = stage.outcome;
+    button.textContent = pause ? "查看恢复点 →" : pending ? "查看自检 →" :
+      doneCount(progress) ? "继续学习 →" : "开始学习 →";
+  }
+
+  /* ---------------- progress ---------------- */
+  function setUnits(s, done){
+    var old = doneCount(s);
+    if(done.size === old) return;
+    if(done.size < old){
+      if(!window.confirm("确认将已学单元从 " + old + " 个退回到 " + done.size +
+        " 个吗？本阶段的累计用时、历史用时样本和达标标记都将清除。")){
+        refreshProgress();
+        return;
+      }
+      // A sample records how many units it covered, not which ones. After an
+      // explicit rollback it may include a unit the learner just removed.
+      delete s.sample;
+    }else if(done.size > old && s.actualHours !== null){
+      s.sample = {units:old, hours:s.actualHours};
+    }
+    var prefix = 0;
+    while(done.delete(prefix+1)) prefix++;
+    s.completedUnits = prefix;
+    if(done.size) s.extraCompletedUnits = Array.from(done).sort(function(a,b){ return a-b; });
+    else delete s.extraCompletedUnits;
+    s.actualHours = null;
+    s.passed = false;
+    savePlan();
+    refreshProgress();
+  }
+  stageEls.forEach(function(el, i){
+    var select = $(".completed-units", el);
+    var actual = $(".actual-hours", el);
+    select.addEventListener("change", function(){
+      var s = plan.stages[i];
+      var prefix = Number(select.value);
+      if(prefix === s.completedUnits) return;
+      var done = new Set(s.extraCompletedUnits || []);
+      for(var n=1; n<=prefix; n++) done.add(n);
+      setUnits(s, done);
+    });
+    $(".checks", el).addEventListener("change", function(e){
+      var s = plan.stages[i];
+      var done = doneSet(s);
+      var unit = Number(e.target.dataset.unit);
+      if(e.target.checked) done.add(unit);
+      else done.delete(unit);
+      setUnits(s, done);
+    });
+    actual.addEventListener("change", function(){
+      var s = plan.stages[i];
+      var minimum = s.sample ? s.sample.hours : 0;
+      if(actual.validity.badInput || (actual.value && (!Number.isFinite(actual.valueAsNumber) || actual.valueAsNumber <= minimum))){
+        actual.value = s.actualHours ?? "";
+        $(".remaining", el).textContent = "累计用时需大于 " + minimum + " 小时，已保留原记录。";
+        $(".remaining", el).classList.add("error");
+        return;
+      }
+      var updatedHours = actual.value ? actual.valueAsNumber : null;
+      if(s.actualHours !== null && (updatedHours === null || updatedHours < s.actualHours) &&
+        !window.confirm("原记录为累计 " + s.actualHours + " 小时。确定要" +
+          (updatedHours === null ? "清除该记录" : "改为累计 " + updatedHours + " 小时") + "吗？")){
+        actual.value = s.actualHours;
+        return;
+      }
+      s.actualHours = updatedHours;
+      refreshProgress();
+      savePlan();
+    });
+    actual.addEventListener("keydown", function(e){ if(e.key === "Enter") actual.blur(); });
+  });
+
+  function refreshProgress(){
+    var passed = 0, completed = 0, units = 0, pending = 0;
+    var remaining = schedule(true);
+    plan.stages.forEach(function(s, i){
+      var el = stageEls[i];
+      var row = remaining.rows[i];
+      var done = doneSet(s);
+      passed += Number(s.passed);
+      completed += done.size;
+      units += s.units;
+      pending += Number(!s.passed && done.size === s.units);
+      el.classList.toggle("done", s.passed);
+      $(".unit-summary", el).textContent = done.size ? done.size + "/" + s.units + " · " + statusText(s) : "";
+      $(".completed-units", el).value = s.completedUnits;
+      $$("[data-unit]", el).forEach(function(input){ input.checked = done.has(Number(input.dataset.unit)); });
+      $(".actual-hours", el).disabled = !done.size;
+      $(".actual-hours", el).value = s.actualHours ?? "";
+      var btn = $(".done-btn", el);
+      btn.disabled = done.size !== s.units;
+      btn.textContent = s.passed ? "已达标 ✓ · 撤销" : "已完成实践，自检达标";
+      btn.setAttribute("aria-pressed", String(s.passed));
+      var note = $(".remaining", el);
+      note.classList.remove("error");
+      var sample = s.sample && s.actualHours === null ?
+        "已记录 " + s.sample.units + " 个单元，共 " + s.sample.hours + " 小时。" : "";
+      if(done.size === s.units){
+        note.textContent = sample + (s.passed ? "本阶段已达标。" : "单元已学完，待完成实践并确认自检。");
+      }else{
+        var measured = measuredSample(s);
+        var rule = sample;
+        if(measured && measured.units === 1){
+          var rate = measured.outside ? "3–" + Math.max(5, measured.hours) : measured.hours;
+          rule += "仅 1 个样本，每单元暂估 " + rate + " 小时。";
+        }else if(s.actualHours !== null){
+          rule = "本阶段平均每单元用时 " + Number((s.actualHours / done.size).toFixed(2)) + " 小时。";
+        }
+        var extras = s.extraCompletedUnits || [];
+        note.textContent = (extras.length ? "已提前完成单元 " + extras.join("、") + "。" : "") +
+          "下次从" + unitLabel(STAGES[i],s.completedUnits+1) + "继续。剩余 " + (s.units - done.size) + " 个单元，" +
+          (row ? "预计还需 " + weekText(row) + "。" : "计划已暂停。") + rule + "学完全部单元后可确认达标。";
+      }
+    });
+    renderMap(remaining.ends);
+    $("#navCount").textContent = passed + " / " + STAGES.length + (passed === STAGES.length ? " ✓" : "");
+    $("#ringFg").style.strokeDashoffset = String(CIRC * (1 - passed / STAGES.length));
+    $("#unitCount").textContent = "已学 " + completed + " / " + units + " 个单元";
+    $("#passedCount").textContent = passed + " / 6 个阶段达标";
+    var finished = passed === STAGES.length;
+    var destination = finished ? "#progress" : !thisWeekHours(plan) ? "#pace" : completed ? "#progress" : "#week";
+    var action = finished ? "回顾成果" : !thisWeekHours(plan) ? "调整时间" : completed ? "继续学习" : "开始学习";
+    $(".nav-cta").href = $(".hero-actions .btn-ghost").href = destination;
+    $(".nav-cta").firstChild.textContent = action + " ";
+    $(".hero-actions .btn-ghost").textContent = destination === "#week" ? "先做本周任务" : action;
+    $("#remainingSummary").textContent = (plan.weeklyHours && completed < units ? paceText(plan) + "。" : "") +
+      remainingText(remaining) + "。" + (pending ? pending + " 个阶段待验收。" : "") +
+      (plan.weeklyHours && completed < units && !remaining.blocked ? "地图周次从本周起算，标明各阶段预计学完的时间，练习和验收另计。" : "");
+    var deadline = deadlineText(remaining.all);
+    $("#deadline").textContent = deadline && !finished ? deadline + "请在学习助手中更新剩余期限。" : "";
+  }
+
+  /* ---------------- pace + chart ---------------- */
+  var range = $("#paceRange");
+  var customHours = $("#customHours");
+  var weeklyBudgets = $("#weeklyBudgets");
+  $("#chart").innerHTML = STAGES.map(function(s, i){
+    return '<div class="bar-row" data-id="' + s.id + '" data-track="' + s.track + '">' +
+      '<span class="bar-idx">' + String(i + 1).padStart(2, "0") + '</span>' +
+      '<span class="bar-name">' + s.short + '</span>' +
+      '<span class="bar-track"><i></i></span>' +
+      '<span class="bar-value"></span></div>';
+  }).join("");
+
+  function renderPace(){
+    var hours = plan.weeklyHours;
+    var budgets = plan.weeklyBudgets || [];
+    var firstWeek = thisWeekHours(plan);
+    var baseline = schedule(false);
+    var rows = baseline.rows;
+    var longest = hours ? Math.max.apply(null, rows.map(function(row){ return row[1]; })) : 0;
+    rows.forEach(function(row, i){
+      $(".weeks", stageEls[i]).textContent = weekText(row);
+      var bar = $('.bar-row[data-id="' + STAGES[i].id + '"]');
+      $(".bar-track i", bar).style.width = (row ? row[1] / longest * 100 : 0) + "%";
+      $(".bar-value", bar).textContent = weekText(row);
+    });
+    var agent = baseline.agent;
+    var all = baseline.all;
+    $("#agentWeeks").textContent = weekText(agent);
+    $("#totalWeeks").textContent = weekText(all);
+    $("#totalMonths").textContent = hours && all[0] >= 4 ? "约 " + rangeText(Math.round(all[0] / 4.33), Math.round(all[1] / 4.33)) + " 个月" : "";
+    $("#heroAgent").textContent = hours ? rangeText(agent[0], agent[1]) : "暂停";
+    $$("[data-total-label]").forEach(function(el){ el.textContent = hours ? rangeText(all[0], all[1]) : "暂停"; });
+    $$(".stat .num small").forEach(function(el){ el.hidden = !hours; });
+    $(".hero-meta").hidden = !hours;
+    $(".footer-bottom > span:last-child").hidden = !hours;
+    $("#hours").textContent = hours;
+    $$("[data-hours-label]").forEach(function(el){ el.textContent = firstWeek; });
+    $("#weekHint").textContent = !firstWeek ? "本周暂不安排任务，下面的起步清单留到恢复时再做。" :
+      "本周可用 " + firstWeek + " 小时。这份起步清单共约 4 小时，时间不够就按顺序顺延。";
+    weeklyBudgets.value = budgets.join(", ");
+    $("#budgetTitle").textContent = budgets.length ? "已单独安排 " + budgets.length + " 周 · 点击调整" : "单独调整未来几周";
+    $("#budgetError").textContent = "";
+    customHours.value = hours;
+    range.value = clamp(Math.round(hours), 3, 10);
+    range.style.setProperty("--pct", ((Number(range.value) - 3) / 7 * 100).toFixed(1) + "%");
+    $("#paceHint").textContent = !hours ? "已暂停。选择预设或输入每周时数，随时继续。" :
+      hours < 3 || hours > 10 || !Number.isInteger(hours) ? "按自定义时数估算。滑杆可快速切换到每周 3–10 小时。" :
+      hours <= 4 ? "先保持连续性，每周留出一段能专心动手的时间。" :
+      "建议给调试和复习留出余量。输入 0 小时可暂停计划。";
+    $$(".preset").forEach(function(p){
+      var on = Number(p.dataset.hours) === hours;
+      p.classList.toggle("is-active", on);
+      p.setAttribute("aria-pressed", String(on));
+    });
+    refreshProgress();
+    setTimeout(updateSpine, 60);
+  }
+  function setPace(hours){
+    plan.weeklyHours = hours;
+    renderPace();
+    savePlan();
+  }
+  range.addEventListener("input", function(){ setPace(Number(range.value)); });
+  $$(".preset").forEach(function(p){
+    p.addEventListener("click", function(){ setPace(Number(p.dataset.hours)); });
+  });
+  customHours.addEventListener("change", function(){
+    if(!customHours.checkValidity()){
+      customHours.value = plan.weeklyHours;
+      $("#paceHint").textContent = "请输入 0–168 之间的时数。已保留上次设置。";
+      return;
+    }
+    setPace(customHours.valueAsNumber);
+  });
+  customHours.addEventListener("keydown", function(e){ if(e.key === "Enter") customHours.blur(); });
+  weeklyBudgets.addEventListener("change", function(){
+    var value = weeklyBudgets.value.trim();
+    var list = value ? value.split(/[,，、]/).map(function(item){
+      var t = item.trim();
+      return /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
+    }) : [];
+    if(!validBudgets(list)){
+      weeklyBudgets.value = (plan.weeklyBudgets || []).join(", ");
+      $("#budgetError").textContent = "每周填 0–168 小时，用逗号分隔，最多 104 周。已保留原安排。";
+      return;
+    }
+    if(list.length) plan.weeklyBudgets = list;
+    else delete plan.weeklyBudgets;
+    renderPace();
+    savePlan();
+  });
+  weeklyBudgets.addEventListener("keydown", function(e){ if(e.key === "Enter") weeklyBudgets.blur(); });
+
+  /* ---------------- filters ---------------- */
+  $$(".chip[data-filter]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      var f = chip.getAttribute("data-filter");
+      $$(".chip[data-filter]").forEach(function(c){
+        var on = c === chip;
+        c.classList.toggle("is-active", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      $$(".stage", timeline).forEach(function(s){
+        s.classList.toggle("filtered", f !== "all" && s.getAttribute("data-track") !== f);
+      });
+      timeline.classList.toggle("is-filtered", f !== "all");
+      if(f !== "all"){
+        $$(".stage", timeline).forEach(function(s){ if(!s.classList.contains("filtered")) s.classList.add("active"); });
+      }
+      split.classList.toggle("filtered", f !== "all");
+      afterEl.classList.toggle("filtered", f !== "all");
+      syncExpandButton();
+      updateSpine();
+    });
+  });
+
+  /* ---------------- spine ---------------- */
+  var spineFill = $("#spineFill");
+
+  function updateSpine(){
+    if(timeline.classList.contains("is-filtered")) return;
+    var tlTop = timeline.getBoundingClientRect().top;
+    var focus = window.innerHeight * 0.58;
+    var last = null;
+
+    $$(".stage", timeline).forEach(function(st){
+      if(st.classList.contains("filtered")) return;
+      var r = st.getBoundingClientRect();
+      var active = r.top + 24 < focus || st.classList.contains("open");
+      st.classList.toggle("active", active);
+      if(active) last = $(".node", st);
+    });
+
+    if(last){
+      var nr = last.getBoundingClientRect();
+      var spineTop = tlTop + 30;
+      spineFill.style.height = Math.max(0, nr.top + nr.height / 2 - spineTop) + "px";
+    }else{
+      spineFill.style.height = "0px";
+    }
+  }
+
+  /* ---------------- first week ---------------- */
+  function updateWeek(){
+    var n = 0;
+    taskInputs.forEach(function(input){
+      input.checked = plan.weekTasks.includes(input.dataset.task);
+      if(input.checked && input.dataset.task !== "t4") n++;
+    });
+    $("#weekCount").textContent = n + " / 3";
+    $("#weekBar").style.width = (n / 3 * 100) + "%";
+    return n;
+  }
+  taskInputs.forEach(function(input){
+    input.addEventListener("change", function(){
+      plan.weekTasks = taskInputs.filter(function(item){ return item.checked; }).map(function(item){ return item.dataset.task; });
+      savePlan();
+      if(updateWeek() === 3 && input.dataset.task !== "t4") celebrate(90);
+    });
+  });
+
+  /* ---------------- local Markdown round-trip ---------------- */
+  // Keep the original text in memory only. Importing a file never injects its contents as HTML.
+  var blockPattern = /^<!-- datawhale-progress:v1\r?\n([^\r\n]+)\r?\n-->(?=\r?$)/m;
+  var snapshotPattern = /^> [^\r\n]*<!-- datawhale-snapshot -->(?=\r?$)/gm;
+  var original = null;
+  var pendingFile = null;
+  var fileInput = $("#planFile");
+  var fileStatus = $("#fileStatus");
+  var exportBtn = $("#exportPlan");
+  function reportFile(message, error){
+    fileStatus.classList.toggle("error", Boolean(error));
+    fileStatus.textContent = message;
+  }
+  function readMarkdown(text){
+    var count = (text.match(/<!-- datawhale-progress:/g) || []).length;
+    var block = text.match(blockPattern);
+    if((text.match(snapshotPattern) || []).length > 1) throw Error("文件里有多条进度快照，请先确认有效版本。");
+    if(count === 0){
+      // Original version of this specific sample, before progress blocks were introduced.
+      var legacy = defaultPlan().stages.every(function(s, i){
+        var row = text.split(/\r?\n/).find(function(line){ return line.startsWith("| " + (i + 1) + " | "); });
+        return row && s.id.split("+").every(function(id){ return row.split("|")[2].includes(id); });
+      });
+      if(legacy && text.includes("## 进度记录") && text.includes("## 计划总览")) return null;
+    }
+    if(count !== 1 || !block) throw Error("找不到唯一的 v1 进度块，请核对计划版本。");
+    return parseProgress(block[1]);
+  }
+  function summaryLine(){
+    var now = new Date();
+    var date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
+    var remaining = schedule(true);
+    var time = remainingText(remaining);
+    if(plan.deadlineWeeks !== undefined) time += " · " + deadlineText(remaining.all);
+    var progress = plan.stages.map(function(s){
+      var text = s.id + " " + doneCount(s) + "/" + s.units + " " + statusText(s);
+      var extra = s.extraCompletedUnits || [];
+      if(extra.length) text += "（已提前完成单元 " + extra.join("、") + "，从单元 " + (s.completedUnits+1) + " 继续）";
+      if(s.actualHours !== null) text += "（累计 " + s.actualHours + " 小时）";
+      else if(s.sample) text += "（已记录 " + s.sample.units + " 个单元，共 " + s.sample.hours + " 小时）";
+      return text;
+    });
+    return "> **学习进度快照** " + date + " · " + (plan.weeklyHours ? paceText(plan) + " · " : "") + time + " · " +
+      progress.join("，") + " · 首周已勾选 " + (plan.weekTasks.join("、") || "无") +
+      "（正文为初始清单） <!-- datawhale-snapshot -->";
+  }
+  function markdownCopy(){
+    var text = original ? original.text :
+      "# AI 学习进度 · Agent 与深度学习基础\n\n这是六阶段进度快照。请与原学习计划一起交给学习助手，原计划正文与备注未包含在此快照中。\n\n";
+    var newline = text.includes("\r\n") ? "\r\n" : "\n";
+    var json = JSON.stringify(plan).replace(/>/g, "\\u003e");
+    var block = ["<!-- datawhale-progress:v1", json, "-->"].join(newline);
+    if(text.match(snapshotPattern)){
+      text = text.replace(snapshotPattern, function(){ return summaryLine(); });
+    }else{
+      block = summaryLine() + newline + newline + block;
+    }
+    if(blockPattern.test(text)) return text.replace(blockPattern, function(){ return block; });
+    return text + (original ? newline + newline : "") + block + newline;
+  }
+  function fileChoice(file){
+    pendingFile = file;
+    $("#fileConflict").hidden = !file;
+    exportBtn.disabled = Boolean(file);
+  }
+  function acceptFile(useProgress){
+    original = pendingFile;
+    if(useProgress){
+      plan = original.progress;
+      renderPace();
+      updateWeek();
+      savePlan();
+    }
+    fileChoice(null);
+    exportBtn.textContent = "导出计划副本";
+    reportFile("已打开 " + original.name + "。" + (useProgress ? "已载入文件进度。" : "已保留网页进度。") +
+      "导出只更新快照和进度块，原始排期、清单正文与备注保持不变。");
+  }
+  $("#useFile").addEventListener("click", function(){ acceptFile(true); });
+  $("#usePage").addEventListener("click", function(){ acceptFile(false); });
+  $("#cancelFile").addEventListener("click", function(){
+    fileChoice(null);
+    reportFile(original ? "仍在使用 " + original.name + "。" : "已取消打开，网页进度不变。");
+  });
+  $("#openPlan").addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", async function(){
+    var file = fileInput.files[0];
+    if(!file) return;
+    fileInput.value = "";
+    fileChoice(null);
+    $("#openPlan").disabled = exportBtn.disabled = true;
+    try{
+      if(!/\.(md|markdown)$/i.test(file.name)) throw Error("请选择 .md 或 .markdown 文件。");
+      var text = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(await file.arrayBuffer());
+      var progress = readMarkdown(text);
+      fileChoice({name:file.name, text:text, progress:progress});
+      if(!progress){
+        acceptFile(false);
+      }else if(JSON.stringify(plan) === JSON.stringify(defaultPlan()) || JSON.stringify(plan) === JSON.stringify(progress)){
+        acceptFile(true);
+      }else{
+        reportFile(file.name + " 和本页进度不同。文件已学 " +
+          progress.stages.reduce(function(sum,s){ return sum+doneCount(s); },0) +
+          " 个单元，" + paceText(progress) + "。请选择要保留的进度，文件正文和备注都会保留。");
+      }
+    }catch(e){
+      fileChoice(null);
+      var message = e instanceof SyntaxError ? "进度块不是有效的 JSON。" :
+        e instanceof TypeError ? "请使用 UTF-8 编码的 Markdown 计划。" : e.message;
+      reportFile("未打开文件。" + message + (original ? " 仍在使用 " + original.name + "。" : " 网页进度不变。"), true);
+    }finally{
+      $("#openPlan").disabled = false;
+      exportBtn.disabled = Boolean(pendingFile);
+    }
+  });
+  exportBtn.addEventListener("click", function(){
+    try{
+      var text = markdownCopy();
+      checkedPlan(readMarkdown(text));
+      var url = URL.createObjectURL(new Blob([text], {type:"text/markdown;charset=utf-8"}));
+      var anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = original ? original.name.replace(/\.(md|markdown)$/i, "") + "-进度副本.md" : "ai-learning-progress.md";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
+      reportFile(original ? "已请求下载计划副本。把副本交给学习助手即可继续，原文件未修改。" :
+        "已请求下载独立进度快照。请连同原计划交给学习助手。需要完整副本时，请先打开计划文件。");
+    }catch(e){
+      reportFile("导出失败，请保留此页面，核对进度文件并允许浏览器下载。", true);
+    }
+  });
+
+  /* ---------------- scroll chrome ---------------- */
+  var nav = $("#nav");
+  var readbar = $("#readbar");
+  var ticking = false;
+
+  function onScroll(){
+    nav.classList.toggle("scrolled", window.scrollY > 8);
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    readbar.style.width = (max > 0 ? clamp(window.scrollY / max * 100, 0, 100) : 0).toFixed(2) + "%";
+    updateSpine();
+  }
+  window.addEventListener("scroll", function(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){ ticking = false; onScroll(); });
+  }, { passive:true });
+  window.addEventListener("resize", function(){ updateSpine(); });
+
+  $("#progressPill").addEventListener("click", function(){
+    $("#progress").scrollIntoView({ behavior:"smooth" });
+  });
+
+  /* ---------------- reveal ---------------- */
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ entry.target.classList.add("in"); io.unobserve(entry.target); }
+      });
+    }, { threshold:0.1, rootMargin:"0px 0px -40px 0px" });
+    $$(".reveal").forEach(function(el){ io.observe(el); });
+  }else{
+    $$(".reveal").forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------------- terminal demo ---------------- */
+  var DEMO = [
+    { k:"user", tag:"YOU", text:"帮我把这周的学习排一下，我只有晚上有空" },
+    { k:"think", tag:"THINK", text:"先读日历，找出能连续坐下来的时间块" },
+    { k:"tool", tag:"TOOL", text:"calendar.read_week()" },
+    { k:"obs", tag:"OBS", text:"周三 20:00、周六 19:00 空闲，各 2 小时" },
+    { k:"tool", tag:"TOOL", text:"plan.create(hours=4, goal=\"Python 入门\")" },
+    { k:"done", tag:"DONE", text:"先做 3 项必做任务，从装环境开始" }
+  ];
+
+  var termBody = $("#termBody");
+  var termStatus = $("#termStatus");
+  var runBtn = $("#runDemo");
+  var demoTimers = [];
+  var demoRunning = false;
+  var demoPlayed = false;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function clearTimers(){
+    demoTimers.forEach(clearTimeout);
+    demoTimers = [];
+  }
+
+  function addLine(step){
+    var line = document.createElement("div");
+    line.className = "term-line " + step.k;
+    var tag = document.createElement("span");
+    tag.className = "term-tag";
+    tag.textContent = step.tag;
+    var text = document.createElement("span");
+    text.className = "term-text";
+    line.appendChild(tag);
+    line.appendChild(text);
+    termBody.appendChild(line);
+    termBody.scrollTop = termBody.scrollHeight;
+
+    var target = text;
+    if(step.k === "tool"){
+      var code = document.createElement("code");
+      text.appendChild(code);
+      target = code;
+    }
+    return { text:text, target:target };
+  }
+
+  function typeInto(el, text, done){
+    if(reduceMotion){ el.textContent = text; done(); return; }
+    var i = 0;
+    (function tick(){
+      i++;
+      el.textContent = text.slice(0, i);
+      if(i < text.length){
+        demoTimers.push(setTimeout(tick, 13));
+      }else{
+        done();
+      }
+    })();
+  }
+
+  function renderAll(){
+    termBody.innerHTML = "";
+    DEMO.forEach(function(step){ var obj = addLine(step); obj.target.textContent = step.text; });
+    termStatus.textContent = "演示结束 · 3 项必做，1 项选做";
+    runBtn.textContent = "↻ 重播";
+    runBtn.disabled = false;
+    demoRunning = false;
+  }
+
+  function runDemo(){
+    if(demoRunning) return;
+    if(reduceMotion){ renderAll(); return; }
+    demoRunning = true;
+    clearTimers();
+    termBody.innerHTML = "";
+    runBtn.disabled = true;
+    runBtn.textContent = "运行中…";
+    termStatus.textContent = "运行中 · 0/" + DEMO.length;
+
+    var i = 0;
+    function next(){
+      if(i >= DEMO.length){
+        demoRunning = false;
+        runBtn.disabled = false;
+        runBtn.textContent = "↻ 重播";
+        termStatus.textContent = "演示结束 · 3 项必做，1 项选做";
+        return;
+      }
+      var step = DEMO[i];
+      var obj = addLine(step);
+      typeInto(obj.target, step.text, function(){
+        i++;
+        termStatus.textContent = "运行中 · " + i + "/" + DEMO.length;
+        demoTimers.push(setTimeout(next, 320));
+      });
+    }
+    next();
+  }
+
+  runBtn.addEventListener("click", runDemo);
+
+  if("IntersectionObserver" in window){
+    var tio = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting && !demoPlayed){
+          demoPlayed = true;
+          tio.disconnect();
+          demoTimers.push(setTimeout(runDemo, 700));
+        }
+      });
+    }, { threshold:0.3 });
+    tio.observe($("#terminal"));
+  }else{
+    runDemo();
+  }
+
+  /* ---------------- pointer polish ---------------- */
+  var canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reduceMotion;
+
+  if(canHover){
+    $$(".magnetic").forEach(function(el){
+      el.addEventListener("pointermove", function(e){
+        var r = el.getBoundingClientRect();
+        var x = (e.clientX - r.left - r.width / 2) * 0.12;
+        var y = (e.clientY - r.top - r.height / 2) * 0.18;
+        el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+      });
+      el.addEventListener("pointerleave", function(){ el.style.transform = ""; });
+    });
+  }
+
+  /* ---------------- count up ---------------- */
+  (function(){
+    var el = $("#statStages");
+    if(!el) return;
+    if(reduceMotion){ el.textContent = "6"; return; }
+    var start = null;
+    function step(ts){
+      if(!start) start = ts;
+      var t = Math.min(1, (ts - start) / 900);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(eased * 6));
+      if(t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  })();
+
+  /* ---------------- confetti ---------------- */
+  var canvas = $("#confetti");
+  var ctx = canvas.getContext("2d");
+  var particles = [];
+  var raf = null;
+
+  function sizeCanvas(){
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+
+  function celebrate(amount){
+    if(reduceMotion) return;
+    var colors = ["#0071e3","#5e5ce6","#30d158","#ff9f0a","#1d1d1f","#ffffff"];
+    for(var i = 0; i < amount; i++){
+      particles.push({
+        x: window.innerWidth / 2 + (Math.random() - .5) * 220,
+        y: window.innerHeight * .44 + (Math.random() - .5) * 60,
+        vx: (Math.random() - .5) * 9,
+        vy: Math.random() * -9 - 3,
+        w: 4 + Math.random() * 6,
+        h: 4 + Math.random() * 9,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - .5) * .3,
+        color: colors[(Math.random() * colors.length) | 0],
+        life: 1
+      });
+    }
+    if(!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function tick(){
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for(var i = particles.length - 1; i >= 0; i--){
+      var p = particles[i];
+      p.vy += .26;
+      p.vx *= .995;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life -= .008;
+      if(p.life <= 0 || p.y > window.innerHeight + 40){
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if(particles.length){
+      raf = requestAnimationFrame(tick);
+    }else{
+      raf = null;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  /* ---------------- init ---------------- */
+  renderPace();
+  updateWeek();
+  onScroll();
+})();
+</script>
+</body>
+</html>
