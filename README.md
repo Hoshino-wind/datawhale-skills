@@ -1,6 +1,16 @@
 # Datawhale 学习导航（L01）
 
-**v1.1.0**　帮助学习者选 Datawhale 教程，明确这周做什么、怎样算学会、下一次从哪里继续。可以只问一门课，也可以制定和调整一份完整计划。
+**v1.2.0**　帮助学习者选 Datawhale 教程，明确这周做什么、怎样算学会、下一次从哪里继续。可以只问一门课，也可以制定和调整一份完整计划。
+
+## 这次能怎么用
+
+| 对导航说 | v1.2 会怎样接续 |
+| --- | --- |
+| 这周只有 30 分钟，刚学了 25 分钟 | 从余下 5 分钟里选一个能保存结果的动作。只练了一部分也能登记用时 |
+| 有两小时，能跑两次各 50 分钟的实验吗 | 先看时段顺序。两段各 60 分钟够用，60、20、20、20 分钟只能排下一次。[查看双实验计划](examples/双实验.md) |
+| 上次修好了页码，还是总查回第一段 | 结合新反馈核对片段编号。反复失败时换小样例、退回前置，或给出同一验收目标的替代章节 |
+| 还差 4 小时，怎么保住演示 | 比较延长周期、推迟独立选修和增加可用时长。保留必做前置，选择后再调整原计划 |
+| 新项目能复用以前的能力吗 | 按需导入只含能力编号和等级的本地档案。有冲突时优先处理当前卡点，保留原进度 |
 
 ## 五个问题，一次只做一件事
 
@@ -103,7 +113,9 @@ python3 -B datawhale-learning-navigation/scripts/plan.py examples/通知问答.m
 
 - **已掌握**　记录独立自检的结果。先完成当前单元，保留跳读记录。所有单元都学完后，再确认整段作品是否通过。
 - **准备完成**　仅在时间不够、先做准备时出现。下次沿用材料继续完整练习，不增加完成数。
-- **遇到困难**　先看最小补练和恢复条件，再记录具体卡点。计划工具沿用当前知识点的补练方案。助手可以根据描述进一步定位原因。
+- **遇到困难**　写出最后成功的步骤和实际结果。本地规则会区分一些常见卡点，未识别时沿用原补练。重新导出后可看到新的动作、回归条件和遇阻次数。备选教材需预先提供核对记录，访问前再核实环境与入口。
+- **只记用时**　填本次实际分钟和可选停点，当前单元保持原样。掌握、准备和遇阻也能附上本次用时。留空时不使用预计时长扣减。
+- **结束本段**　放弃这一段剩余的分钟，转到下一段。若本段已学习，先登记实际用时。已结束的余量不计实耗。
 - **调整时间**　改每周预算和单次连续时段。常规每周 0 小时表示暂停。若某项工作不能中断，先核实能否留足连续时间，再决定能否按期完成。
 
 每次反馈先预览，可撤销或下载，再从同一版本的网页导入。网页不会直接改写 Markdown。将下载的 JSON 和对应计划交给助手即可。命令行用户可先按以下命令预览，把文件名换成实际路径。
@@ -115,6 +127,24 @@ python3 -B datawhale-learning-navigation/scripts/plan.py my-learning-plan.md --f
 核对结果里的 `navigation` 和 `feedbackAction`。确认后按上文加版本摘要和 `--save`。保存后重新导出，过期反馈不能套用到其他进度。只在本地使用含个人记录的计划和反馈，避免在反馈中填写敏感信息。
 
 两种地图都能读取有 v1 进度块的 1–6 阶段计划。导出只包含展示字段，不带原始证据、个人备注或对话。新建时建议按[模板](datawhale-learning-navigation/references/plan-template.md)填写知识点和路线依据。旧计划没有这些字段时，页面按可用的阶段、名称和序号给出一般练习。更精确的建议需要先补齐对应信息。
+
+### 本周时间与跨计划复用
+
+以下命令相互独立。前四条只预览。「双实验」默认只有一段够长，第二条把相同预算调整为两段。档案导出会新建 JSON 文件，最后一条只预览导入效果。
+
+```sh
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/通知问答.md --weekly 0.5 --spent-minutes 25
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/双实验.md --slots 60,60
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/双实验.md --spent-minutes 50
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/双实验.md --close-slot
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/通知问答.md --export-profile skills.json
+python3 -B datawhale-learning-navigation/scripts/plan.py examples/双实验.md --import-profile skills.json
+```
+
+- `time` 标出整周预算、实耗、已放弃的时间和可用时段。`--slots` 一次填写本周从头到尾的全部时段，`default` 恢复常规估算。实际用时从前向后扣，预算下调时从尾部缩减。换周清空时段，当周实耗留在历史。未来周只有总预算时，无法证实的连续操作需要再次核对。
+- `--spent-minutes` 只记本次新增，`--hours` 只用于估算同类单元速度。已经用地图记过的时间不用再填。保存新增用时或结束本段需附上预览的文件摘要，防止重复扣减。
+- `adaptation` 在有期限且存在缺口、时段冲突或反复遇阻时给出三种试算。仅明确标注 `optional`、可独立推迟且不会破坏依赖的阶段参与选修试算。建议不会自动改动路线。
+- 个人档案需本人选择使用。`profileChanges` 区分可新增的前置、需核实的自述、保留项和冲突项。该文件可手工编辑，无法证明来源。导入不改变课程进度和成绩，不复制姓名、笔记、任务、目标、章节、时间或计划标识。规则见[能力复用](datawhale-learning-navigation/references/learning-review.md)。
 
 ### 改变时间或学习方向
 
@@ -139,8 +169,8 @@ python3 datawhale-learning-navigation/scripts/plan.py my-learning-plan.md --repl
 | --- | --- |
 | [SKILL.md](datawhale-learning-navigation/SKILL.md) | 触发范围、规划和进度调整流程 |
 | [references/](datawhale-learning-navigation/references/) | 19 张知识卡，涵盖能力、教材、示例、模板及异常处理 |
-| [evals/questions.csv](evals/questions.csv) | 76 道学习导航模拟题与 8 道不触发模拟题 |
-| [评测说明](evals/README.md) | 12 组条件对照、回答质量复核、首周产出与四周迁移的自愿试学记录 |
+| [evals/questions.csv](evals/questions.csv) | 92 道学习导航模拟题与 8 道不触发模拟题 |
+| [评测说明](evals/README.md) | 20 组条件对照、回答质量复核、首周产出与四周迁移的自愿试学记录 |
 | [tools/build.py](tools/build.py) | 校验并生成目录、ZIP 和单智能体版 |
 | [PLAN.md](PLAN.md) | 本地验证范围、已知限制和客户端验收方案 |
 

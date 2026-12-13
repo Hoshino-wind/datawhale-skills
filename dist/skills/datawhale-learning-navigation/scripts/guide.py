@@ -5,13 +5,14 @@ import json
 from html import escape
 
 from roadmap import (_archive, _budget, _checks, _deadline, _name, _remaining,
-                     _span, safe_resource)
+                     _span, duration_text, safe_resource)
 
 
 ICONS = {
     "compass": "M12 2a10 10 0 1 0 .01 0M16.4 7.6l-2.6 6.2-6.2 2.6 2.6-6.2z",
     "flag": "M5 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0",
     "clock": "M12 2a10 10 0 1 0 .01 0M12 6v6l4 2",
+    "sliders": "M3 7h3m4 0h11M3 17h11m4 0h3M6 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
     "up": "M5 19V5m-5 5 5-5 5 5M14 7h6v14H9v-4",
     "file": "M6 15H3V3h11l5 5v6M14 3v6h5M12 12v10m-4-4 4 4 4-4",
     "check": "M5 12l5 5L20 6",
@@ -29,12 +30,12 @@ def _icon(key):
             f'<path d="{ICONS[key]}"/></svg>')
 
 
-def _link(stage):
+def _link(stage, title="打开教材"):
     link = stage.get("resource")
     if not safe_resource(link):
         return ""
     return (f'<a class="resource" href="{escape(link)}" target="_blank" rel="noopener noreferrer">'
-            f'{_icon("book")} 打开教材 {_icon("link")}</a>')
+            f'{_icon("book")} {escape(title)} {_icon("link")}</a>')
 
 
 def _fact(title, value):
@@ -88,7 +89,7 @@ def _path(plan, report, nav):
         if row["remainingHours"] is None:
             meta.append("用时待核对")
         elif row["remainingHours"][1]:
-            meta.append(f'约余 {_span(row["remainingHours"])} 小时')
+            meta.append(f'约余 {duration_text(row["remainingHours"])}')
         topics = _points(stage, row, nav)
         outcome = _fact("阶段验收", stage.get("outcome"))
         basis = _fact("估时依据", row["basis"]) if row["remainingUnits"] else ""
@@ -112,7 +113,61 @@ def _choices(nav):
       {_fact("何时换路", nav["switchWhen"])}{compare}</section>'''
 
 
-def _feedback(nav):
+def _adaptation(report):
+    change = report["adaptation"]
+    if not change["reasons"] and not change["options"]:
+        return ""
+    reasons = "".join(f'<p>{escape(reason)}</p>' for reason in change["reasons"])
+    options = "".join(f'<li><b>{escape(item["name"])}</b><p>{escape(item["detail"])}</p></li>'
+                      for item in change["options"])
+    footer = ("原计划保留。选好后告诉学习导航助手，核对新排期后再保存。" if options
+              else "原计划保留。确认新的学习条件后再调整。")
+    return f'''<section class="card choice" id="adaptation">
+      <h2>{_icon("sliders")} 怎样调整计划</h2>{reasons}
+      <ol>{options}</ol><small>{footer}</small></section>'''
+
+
+def _minutes(total):
+    hours, minutes = divmod(int(total), 60)
+    if not hours:
+        return f"{minutes} 分钟"
+    return f"{hours} 小时" + (f" {minutes} 分" if minutes else "")
+
+
+def _ledger(time):
+    lines = [f'预算 {int(time["budgetMinutes"])} 分钟', f'已用 {int(time["spentMinutes"])} 分钟']
+    if time["closedMinutes"]:
+        lines.append(f'已放弃 {int(time["closedMinutes"])} 分钟')
+    if time["plannedSlots"]:
+        lines.append("分时段安排")
+    available = _minutes(time["remainingMinutes"])
+    return f'''<div id="ledger"><p class="allocation">本周还可用<b>{available}</b></p>
+      <p>{" · ".join(lines)}</p></div>'''
+
+
+def _window(time):
+    slots = time["slots"]
+    if not slots:
+        return ""
+    following = f"下一段 {int(slots[1])} 分钟" if len(slots) > 1 else "本周最后一段"
+    return f'''<div id="window"><p><b>本段还剩 {int(slots[0])} 分钟</b><span>{following}</span></p>
+      <button id="close-slot" data-action="close-slot">结束本段</button></div>'''
+
+
+def _reservations(plan, time):
+    stages = {s["id"]: s for s in plan["stages"]}
+    items = []
+    for entry in time.get("reservations", []):
+        if entry["slot"] is None:
+            continue
+        topic = stages[entry["stage"]]["topics"][entry["unit"] - 1]
+        items.append(f'<li><b>第 {int(entry["slot"])} 段</b>'
+                     f'<span>{escape(topic["name"])} · 连续 {int(entry["minutes"])} 分钟</span></li>')
+    return ('<details class="slots" id="reservations" open><summary>连续任务试排 · 从当前时段算起</summary>'
+            f'<ol>{"".join(items)}</ol></details>' if items else "")
+
+
+def _feedback(nav, time):
     buttons = []
     if nav["canMaster"]:
         buttons.append(f'<button id="master" class="primary" data-action="mastered">{_icon("check")} 已掌握</button>')
@@ -120,22 +175,32 @@ def _feedback(nav):
         buttons.append(f'<button id="prepare" class="primary" data-action="prepared">{_icon("check")} 准备完成</button>')
     if nav["canBlock"]:
         buttons.append(f'<button id="block" data-action="blocked">{_icon("help")} 遇到困难</button>')
-    buttons.append(f'<button id="time" data-action="time">{_icon("clock")} 调整时间</button>')
+    if nav["stage"] is not None:
+        buttons.append(f'<button id="progress" data-action="progress">{_icon("clock")} 只记用时</button>')
+    buttons.append(f'<button id="time" data-action="time">{_icon("sliders")} 调整时间</button>')
     rescue = _fact("先补这一步", nav["rescue"]) + _fact("何时继续", nav["resume"])
-    return f'''<div class="actions">{"".join(buttons)}</div>
+    return f'''{_window(time)}<div class="actions">{"".join(buttons)}</div>
       <form id="feedback" hidden autocomplete="off" novalidate>
         <h3 id="form-title"></h3>
         <div id="help" hidden>{rescue}</div>
         <div id="annotation">
+          <label for="spent" id="spent-label"></label>
+          <input id="spent" type="number" inputmode="numeric" min="1" max="1440" aria-describedby="spent-tip">
+          <small id="spent-tip">只填这次新用的整分钟数，已经登记的时间不用再填。</small>
           <label for="note" id="note-label"></label>
           <input id="note" type="text" aria-describedby="privacy">
           <small id="privacy">最多 240 字。反馈文件会包含此说明，请勿填写敏感信息。</small>
           <label id="confirmation"><input type="checkbox" id="verified">我已按通过条件独立自检，结果符合要求</label>
         </div>
+        <p class="load" id="close-help" hidden></p>
         <div id="settings" hidden>
           <div class="fields"><label>常规每周小时数<input type="number" min="0" max="168" step="any" id="weekly"></label>
-          <label>单次可用分钟数<input type="number" min="1" max="1440" id="session"></label></div>
+          <label>常规单次分钟数<input type="number" min="1" max="1440" id="session"></label></div>
           <small>每周 0 小时表示暂停。单次时长请填 1 至 1440 的整数，例外周保留。</small>
+          <label for="slots">本周每段的分钟数（选填）</label>
+          <input id="slots" type="text" placeholder="如 60, 20, 20, 20" aria-describedby="slots-tip">
+          <small id="slots-tip">按先后顺序填整周时段，用逗号隔开，包括已用部分。本周以这些时段为准，清空恢复常规安排。</small>
+          <p id="slot-total" class="load" role="status"></p>
         </div>
         <p id="error" role="alert"></p>
         <div class="actions"><button class="primary" id="preview" type="submit">预览变更</button>
@@ -183,15 +248,28 @@ def render_guide(plan, report, source_hash):
     duration = f'{int(nav["minutes"])} 分钟' if nav["minutes"] else ""
     mode = {"done": "本期已完成", "rest": "本周休息", "paused": "暂停中", "scope": "先核对范围",
             "check": "实践验收", "practice": "针对性补练", "blocked": "先解决卡点"}.get(nav["mode"], "今天先做")
-    weekly = report["thisWeekHours"]
+    time = report["time"]
+    weekly = _minutes(time["remainingMinutes"])
     hours = report["knownHours"]
-    work = _span(hours) + " 小时" if hours is not None else "待核对"
+    work = duration_text(hours) if hours is not None else "待核对"
     urgent = not nav["canMaster"] or nav["mode"] == "practice"
     hint = f'<p class="load">{escape(nav["load"])}</p>' if urgent and nav["load"] else ""
     if nav["mode"] in ("blocked", "practice"):
         hint += _fact("继续条件", nav["resume"])
+    recovery = nav.get("recovery")
+    feedback = ""
+    resource = _link(stage)
+    if recovery and nav["mode"] == "practice":
+        feedback = (f'<p id="recovery">第 {int(recovery["attempts"])} 次遇阻'
+                    f' · {escape(recovery["category"])}</p>')
+        resource = _link(recovery, "打开备选教材") or resource
     suggestion = "" if urgent else _fact("安排建议", nav["load"])
-    session = f'<p>本次最多可用 {int(nav["focusMinutes"])} 分钟</p>' if plan.get("sessionMinutes") and nav.get("focusMinutes") else ""
+    session = ""
+    if time["slots"]:
+        windows = "、".join(str(int(item)) for item in time["slots"])
+        session = f'<p>剩余时段依次为 {windows} 分钟</p>'
+    elif plan.get("sessionMinutes") and nav.get("focusMinutes"):
+        session = f'<p>本次最多可用 {int(nav["focusMinutes"])} 分钟</p>'
     weeks = report["scheduledWeeks"]
     span = _span(weeks) + " 周" if weeks and weeks[1] else "待核对"
     if nav["mode"] == "done":
@@ -205,11 +283,15 @@ def render_guide(plan, report, source_hash):
     public = {key: nav[key] for key in ("stage", "unit", "canMaster", "canBlock", "canPrepare")}
     public.update(sourceSha256=source_hash, weeklyHours=plan["weeklyHours"],
                   sessionMinutes=plan.get("sessionMinutes") or nav["minutes"] or 45,
-                  regularOverride=bool(plan.get("weeklyBudgets")), trial=nav["minutes"])
+                  override=(plan.get("weeklyBudgets") or [None])[0], trial=nav["minutes"],
+                  plannedSlots=time["plannedSlots"], slots=time["slots"],
+                  spentMinutes=time["spentMinutes"], closedMinutes=time["closedMinutes"],
+                  remainingMinutes=time["remainingMinutes"])
     public["nextHint"] = _after_mastery(plan, report, stage, nav)
-    if stage.get("topics") and nav["unit"] and nav["mode"] == "learn":
+    if stage.get("topics") and nav["unit"]:
         topic = stage["topics"][nav["unit"] - 1]
-        if "shortMinutes" in topic:
+        public["requiresMinutes"] = topic.get("requiresMinutes", 0)
+        if "shortMinutes" in topic and nav["mode"] == "learn":
             public.update(shortMinutes=topic["shortMinutes"], shortAction=topic["shortAction"])
     # ASCII JSON escaped for the HTML raw text parser. CSP binds to the exact emitted bytes.
     settings = json.dumps(public, ensure_ascii=True, allow_nan=False).replace("<", r"\u003c")
@@ -229,7 +311,7 @@ def render_guide(plan, report, source_hash):
 <section class="hero">{ART}<div class="hero-text"><small>{_icon("flag")} 我的目标</small>
 <h1 id="goal">{goal}</h1><p>{escape(nav["success"])}</p></div>
 <dl><div><dt>已达标阶段</dt><dd>{passed} / {len(plan["stages"])}</dd></div>
-<div><dt>本周可用</dt><dd>{weekly} 小时</dd></div>
+<div><dt>本周还可用</dt><dd id="remaining">{weekly}</dd></div>
 <div><dt>{"已知部分剩余" if report["unknown"] else "剩余单元工时"}</dt><dd>{work}</dd></div>
 <div><dt>预计学习周期</dt><dd>{span}</dd></div></dl></section>
 <div class="layout"><div class="main-column">
@@ -237,16 +319,18 @@ def render_guide(plan, report, source_hash):
 {f'<em>{_icon("clock")} {duration}</em>' if duration else ""}</div>
 <p id="position">{_icon("pin")}<span>{escape(nav["position"])}</span></p>
 <h3 id="next-step">{escape(nav["current"])}</h3>
+{feedback}
 <p id="action">{escape(nav["action"])}</p>
 {_fact("通过条件", nav["check"])}
-{hint}{_link(stage)}
-{_feedback(nav)}
+{hint}{resource}
+{_feedback(nav, time)}
 <noscript>需要在浏览器中允许本页脚本才能处理反馈。可直接将自检结果、卡点或时间变化告诉学习导航助手。</noscript>
-</section>{_choices(nav)}
+</section>{_adaptation(report)}{_choices(nav)}
 </div><aside><section class="card path"><h2>{_icon("path")} 学习路径</h2>
 <ol id="route">{_path(plan, report, nav)}</ol>{_archive(plan.get("archivedStages", []))}</section>
 <section class="card calendar"><h2>{_icon("clock")} 时间安排</h2>
-{_budget(plan, report)}{session}{suggestion}{_deadline(report)}{_checks(report)}
+{_ledger(time)}{_budget(plan, report, include_ledger=False)}{session}{_reservations(plan, time)}
+{suggestion}{_deadline(report)}{_checks(report)}
 <small>单元工时按当前进度估算，额外补练和独立验收另计。</small></section></aside></div>
 <footer>本页为导出时的计划。反馈每次只记录一项，页面关闭后未下载的内容将丢失。保存计划后请重新生成地图。</footer>
 </main><script>{script}</script></body></html>'''
@@ -334,6 +418,19 @@ p.fact{margin-top:10px;font-size:14px}
 .actions{flex-wrap:wrap;gap:9px;margin-top:14px}
 .today>.actions,.choice details,.slots,#deadline,.detail,form,#result,#archive{border-top:1px solid var(--border);padding-top:16px}
 .today>.actions button{flex:1 0 auto}
+#window{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--gray);
+  font-size:14px;margin-top:10px}
+#window b{color:var(--ink)}
+#window span:before{content:" · "}
+#window button{min-height:36px;font-size:13px;padding:7px 10px;color:var(--green)}
+#ledger{margin:16px 0;padding:12px 14px;border-radius:10px;background:#f1f7f8;color:var(--gray);font-size:13px}
+#ledger .allocation{font-size:15px;color:var(--ink);margin-bottom:4px}
+#recovery{font-weight:600;color:#92420b;font-size:14px;margin:0 0 6px}
+#adaptation ol{counter-reset:choice;margin:16px 0}
+#adaptation li{position:relative;padding-left:37px;counter-increment:choice}
+#adaptation li:before{content:counter(choice);position:absolute;top:0;left:0;background:var(--sea);
+  color:var(--green);border-radius:50%;width:26px;height:26px;font-size:13px;font-weight:650;display:grid;place-items:center}
+#adaptation li p{margin-top:3px}
 .choice h3,.calendar>p{margin-top:14px}
 .choice p,.hint,.calendar,.fact,.detail{font-size:14px;color:#3a5565}
 .choice p{margin-top:6px}
@@ -383,6 +480,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none}
 #result em{margin-left:6px}
 #download-status:not(:empty){display:block;margin-top:10px}
 footer{border-top:1px solid var(--border);padding:18px 0 40px}
+@media(max-width:1090px) and (min-width:891px),(max-width:650px){
+  .today>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .today>.actions button:last-child:nth-child(odd){grid-column:1/-1}
+}
 @media(max-width:890px){
   .layout{grid-template-columns:1fr;gap:18px;margin:18px 0}
   .card+.card{margin-top:18px}
@@ -406,6 +507,8 @@ footer{border-top:1px solid var(--border);padding:18px 0 40px}
   .actions{gap:6px}
   .today>.actions button{font-size:14px;padding:9px}
   .today>.actions svg{display:none}
+  #window span{display:block;font-size:13px}
+  #window span:before{content:none}
   .fields{grid-template-columns:1fr;gap:0}
   #route li{padding-left:38px}
 }
@@ -428,25 +531,72 @@ SCRIPT = r"""
   const buttons = [...document.querySelectorAll('[data-action]')];
   const base = {schema:'l01-feedback-v1', sourceSha256:context.sourceSha256,
                 stage: context.stage, unit:context.unit};
-  const allowed = a => a === 'time' || a === 'mastered' && context.canMaster ||
+  const allowed = a => a === 'time' || a === 'progress' && context.stage !== null ||
+                       a === 'close-slot' && context.slots.length > 0 || a === 'mastered' && context.canMaster ||
                        a === 'blocked' && context.canBlock || a === 'prepared' && context.canPrepare;
+  const minutes = n => Number.isInteger(n) && n >= 1 && n <= 1440;
+  const sum = slots => slots.reduce((total, n) => total + n, 0);
+  const has = (obj, field) => Object.prototype.hasOwnProperty.call(obj, field);
+  const used = context.spentMinutes + context.closedMinutes;
   let current, draft, reading = 0;
+
+  // Keep the estimate separate from actual time. The plan file is authoritative after a save.
+  function budget(hours) {
+    const current = !hours ? 0 : context.override ?? hours;
+    return Math.floor(Number((60 * current).toPrecision(15)));
+  }
+
+  function readTime() {
+    const settings = {weeklyHours:el('weekly').valueAsNumber, sessionMinutes:el('session').valueAsNumber};
+    const text = el('slots').value.trim();
+    const slots = !text ? [] : /^\d{1,4}(?:\s*[,，]\s*\d{1,4})*$/.test(text) ?
+      text.split(/[,，]/).map(Number) : null;
+    if(!slots || slots.join() !== context.plannedSlots.join()) settings.slots = slots;
+    return settings;
+  }
+
+  function timeSummary(obj) {
+    const cap = budget(obj.weeklyHours);
+    const slots = obj.slots ?? context.plannedSlots;
+    const available = slots.length ? Math.min(sum(slots), cap) : cap;
+    const remaining = Math.max(0, available - used);
+    return '本周预算 ' + cap + ' 分钟。' +
+      (slots.length ? '共 ' + slots.length + ' 段，合计 ' + sum(slots) + ' 分钟。' : '') +
+      (used ? '已用 ' + context.spentMinutes + ' 分钟，已放弃 ' + context.closedMinutes + ' 分钟。' : '') +
+      '还可用 ' + remaining + ' 分钟。';
+  }
 
   function check(obj) {
     if(!obj || typeof obj !== 'object' || obj.schema !== base.schema) return '请选择学习导航导出的反馈 JSON。';
     if(obj.sourceSha256 !== base.sourceSha256) return '反馈和地图的计划版本不同，请重新导出。';
     if(obj.stage !== base.stage || obj.unit !== base.unit) return '当前阶段或单元与反馈不一致。';
     if(!allowed(obj.action)) return '当前步骤不支持这种反馈。';
-    const time = obj.action === 'time';
-    if(Object.keys(obj).length !== (time ? 8 : 6)) return '反馈字段不完整或有额外字段。';
-    if(time) {
+    const allowedKeys = [...Object.keys(base), 'action', 'note'];
+    if(obj.action === 'time') {
+      allowedKeys.push('weeklyHours', 'sessionMinutes', 'slots');
       if(obj.note !== '' || !Number.isFinite(obj.weeklyHours) || obj.weeklyHours < 0 ||
-         obj.weeklyHours > 168 || !Number.isInteger(obj.sessionMinutes) ||
-         obj.sessionMinutes < 1 || obj.sessionMinutes > 1440)
+         obj.weeklyHours > 168 || !minutes(obj.sessionMinutes))
         return '每周时间请填 0 至 168 小时，单次时长请填 1 至 1440 的整数分钟。';
-    } else if(typeof obj.note !== 'string' || !obj.note || obj.note.trim() !== obj.note ||
-              Array.from(obj.note).length > 240 || /[\x00-\x1f\x7f\u0085\u2028\u2029\ud800-\udfff]/u.test(obj.note))
-      return '请填写 1 至 240 字的单行说明，去除首尾空格和特殊控制字符。';
+      if(has(obj, 'slots')) {
+        if(!Array.isArray(obj.slots) || obj.slots.length > 168 || !obj.slots.every(minutes))
+          return '请用逗号分隔时段，每段填 1 至 1440 的整数分钟，最多 168 段。';
+        const cap = budget(obj.weeklyHours);
+        if(sum(obj.slots) > cap) return '时段合计超过本周预算 ' + cap + ' 分钟，请核对例外周和常规时间。';
+      }
+    } else if(obj.action === 'close-slot') {
+      if(obj.note !== '') return '结束时段时请将说明留空。';
+    } else {
+      allowedKeys.push('spentMinutes');
+      const progress = obj.action === 'progress';
+      if((progress || has(obj, 'spentMinutes')) && !minutes(obj.spentMinutes))
+        return '本次实际用时请填 1 至 1440 的整数分钟。';
+      if(obj.action === 'mastered' && obj.spentMinutes < context.requiresMinutes)
+        return '此项需要连续 ' + context.requiresMinutes + ' 分钟。请核对实际用时，尚未完成可选“只记用时”。';
+      if(typeof obj.note !== 'string' || !progress && !obj.note || obj.note.trim() !== obj.note ||
+         Array.from(obj.note).length > 240 || /[\x00-\x1f\x7f\u0085\u2028\u2029\ud800-\udfff]/u.test(obj.note))
+        return '请填写不超过 240 字的单行说明，去除首尾空格和特殊控制字符。';
+    }
+    if(Object.keys(obj).some(key => !allowedKeys.includes(key))) return '反馈含有额外字段。';
     return '';
   }
 
@@ -460,22 +610,41 @@ SCRIPT = r"""
     buttons.forEach(b => { b.disabled = false; b.setAttribute('aria-expanded', 'false'); });
   }
 
+  function showBudget() {
+    const obj = {...base, action:'time', note:'', ...readTime()};
+    el('slot-total').textContent = check(obj) || timeSummary(obj);
+  }
+
   function open(button) {
     reset();
     current = button.dataset.action;
     const time = current === 'time', mastered = current === 'mastered';
+    const progress = current === 'progress', close = current === 'close-slot';
     button.setAttribute('aria-expanded','true');
-    el('form-title').textContent = time ? '调整常规学习时间' : current === 'prepared' ? '记录已做的准备' : mastered ?
-      (base.unit === null ? '确认阶段验收' : '确认本单元已掌握') : '先缩小练习范围';
-    el('note-label').textContent = current === 'prepared' ? '准备了什么？下次从哪里接着做？' : mastered ? '独立完成了什么，结果如何？' : '卡在哪个操作，实际发生了什么？';
+    el('form-title').textContent = {
+      time:'调整学习时间', 'close-slot':'提前结束本段', progress:'只记录用时，保持当前进度',
+      prepared:'记录已做的准备', blocked:'先缩小练习范围',
+      mastered:base.unit === null ? '确认阶段验收' : '确认本单元已掌握'
+    }[current];
+    el('spent-label').textContent = '本次实际用时（分钟' + (progress ? '）' : '，选填）');
+    el('spent').required = progress;
+    el('note').required = !time && !close && !progress;
+    el('note-label').textContent = progress ? '下次从哪里接着做？（选填）' :
+      current === 'prepared' ? '准备了什么？下次从哪里接着做？' :
+      mastered ? '独立完成了什么，结果如何？' : '卡在哪个操作，实际发生了什么？';
     el('help').hidden = current !== 'blocked';
     el('confirmation').hidden = !mastered;
-    el('annotation').hidden = time;
+    el('annotation').hidden = time || close;
+    el('close-help').hidden = !close;
+    if(close) el('close-help').textContent = '将放弃本段剩余的 ' + context.slots[0] +
+      ' 分钟，不计入学习用时。如果这段已经学过，请先登记实际用时，再用更新后的地图结束本段。';
     el('settings').hidden = !time;
     el('weekly').value = context.weeklyHours;
     el('session').value = context.sessionMinutes;
+    el('slots').value = context.plannedSlots.join(', ');
+    if(time) showBudget();
     el('feedback').hidden = false;
-    el(time ? 'weekly' : 'note').focus({preventScroll:true});
+    el(time ? 'weekly' : close ? 'preview' : 'spent').focus({preventScroll:true});
     el('feedback').scrollIntoView({block:'nearest'});
   }
 
@@ -487,15 +656,26 @@ SCRIPT = r"""
     if(current === 'time') {
       effect = obj.weeklyHours === 0 ? '计划将暂停。原进度和例外周保留。' :
         '常规每周调整为 ' + obj.weeklyHours + ' 小时。' +
-        (context.regularOverride ? '本周仍使用原有例外预算。' : '本周按新预算计算。');
-      effect += '单次可用 ' + obj.sessionMinutes + ' 分钟。';
-      if(obj.weeklyHours && context.trial > obj.sessionMinutes) {
-        if(context.shortMinutes && obj.sessionMinutes >= context.shortMinutes &&
-           (context.regularOverride || 60 * obj.weeklyHours >= context.shortMinutes))
-          effect += '可先用 ' + context.shortMinutes + ' 分钟做准备。' + context.shortAction;
-        else effect += '本次建议时长超出新时段，需要先缩小练习。';
+        (context.override !== null ? '本周仍使用原有例外预算。' : '本周按新预算计算。');
+      effect += '常规单次可用 ' + obj.sessionMinutes + ' 分钟。';
+      if(has(obj,'slots')) {
+        effect += obj.slots.length ? '本周时段按顺序为 ' + obj.slots.join('、') + ' 分钟。' : '本周时段安排将清空。';
+      }
+      effect += timeSummary(obj);
+      if(!(obj.slots ?? context.plannedSlots).length) {
+        const focus = Math.min(obj.sessionMinutes, budget(obj.weeklyHours) - used);
+        if(focus > 0 && context.trial > focus) {
+          if(context.shortMinutes && focus >= context.shortMinutes)
+            effect += '可先用 ' + context.shortMinutes + ' 分钟做准备。' + context.shortAction;
+          else effect += '本次建议时长超出新时段，需要先缩小练习。';
+        }
       }
       effect += '请用原计划重算任务和排期。';
+    } else if(current === 'close-slot') {
+      effect = '将放弃本段剩余的 ' + context.slots[0] + ' 分钟，学习用时和进度不变。' +
+        (context.slots.length > 1 ? '下一段可用 ' + context.slots[1] + ' 分钟。' : '本周已没有其他时段。');
+    } else if(current === 'progress') {
+      effect = '只记录实际用时，单元和阶段进度保持不变。';
     } else if(current === 'prepared') {
       effect = '只记录准备结果，单元和阶段进度保持不变。下次沿用这些材料完成原任务。';
     } else if(current === 'mastered') {
@@ -503,10 +683,19 @@ SCRIPT = r"""
         '只记录当前单元完成，保留其他单元的记录。';
       effect += context.nextHint;
     } else {
-      effect = '保留已有进度，先补练卡点。';
+      effect = '保留已有进度。以下是当前建议，导入原计划后再根据这次反馈调整练习。';
+    }
+    if(obj.spentMinutes) {
+      const remaining = Math.max(0, context.remainingMinutes - obj.spentMinutes);
+      effect += '本次用时 ' + obj.spentMinutes + ' 分钟，本周累计 ' +
+        (context.spentMinutes + obj.spentMinutes) + ' 分钟，还可用 ' + remaining + ' 分钟。';
+      if(obj.spentMinutes > context.remainingMinutes) effect += '实际用时超出可用时间，请核对记录。';
+    } else if(current !== 'time' && current !== 'close-slot') {
+      effect += '这次未填实际用时，本周可用时间不变。';
     }
     el('effect').textContent = effect;
-    el('evidence').textContent = obj.note ? (current === 'blocked' ? '遇到的困难　' : current === 'prepared' ? '准备记录　' : '自检依据　') + obj.note : '';
+    const label = {blocked:'遇到的困难', prepared:'准备记录', mastered:'自检依据', progress:'学习记录'};
+    el('evidence').textContent = obj.note ? label[current] + '　' + obj.note : '';
     el('remedy').hidden = current !== 'blocked';
     buttons.forEach(b => { b.disabled = true; });
     el('result').hidden = false;
@@ -515,6 +704,8 @@ SCRIPT = r"""
   }
 
   reset();
+  el('settings').addEventListener('input',showBudget);
+  el('feedback').addEventListener('input',()=>{ el('error').textContent = ''; });
   buttons.forEach(b => {
     b.setAttribute('aria-controls','feedback');
     b.setAttribute('aria-expanded','false');
@@ -528,9 +719,12 @@ SCRIPT = r"""
     event.preventDefault();
     const obj = {...base, action:current, note:''};
     if(current === 'time') {
-      obj.weeklyHours = el('weekly').valueAsNumber;
-      obj.sessionMinutes = el('session').valueAsNumber;
-    } else obj.note = el('note').value.trim();
+      Object.assign(obj, readTime());
+    } else if(current !== 'close-slot') {
+      obj.note = el('note').value.trim();
+      const spent = el('spent');
+      if(spent.value || spent.validity.badInput) obj.spentMinutes = spent.valueAsNumber;
+    }
     const issue = check(obj) || (current === 'mastered' && !el('verified').checked ? '请先完成自检，再勾选确认。' : '');
     if(issue) { el('error').textContent = issue; return; }
     preview(obj);
@@ -559,7 +753,7 @@ SCRIPT = r"""
       try {
         const text = await file.text();
         obj = JSON.parse(text);
-        // Flat schema only. Each non-string colon must map to exactly one distinct field.
+        // Only arrays of numbers can be nested. Reject duplicate keys before previewing.
         const fields = text.replace(/"(?:[^"\\]|\\.)*"/g, '').split(':').length - 1;
         if(obj && Object.keys(obj).length === fields) issue = check(obj);
       } catch (_) { /* Keep the current feedback untouched on failed imports. */ }

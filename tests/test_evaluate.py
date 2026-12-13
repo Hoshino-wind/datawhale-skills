@@ -116,7 +116,7 @@ class Evaluation(unittest.TestCase):
                             rating("L01-q47", 目标匹配="通过", 预算可行="不适用"))
         report = ev.review(data)
         self.assertEqual(report["已复核题数"], 5)
-        self.assertEqual(report["未复核题数"], 79)
+        self.assertEqual(report["未复核题数"], 95)
         self.assertEqual(report["正例触发"]["正确率"], 0.6667)
         self.assertEqual(report["正例触发"]["错误题号"], ["L01-q01"])
         self.assertEqual(report["反例不触发"]["正确率"], 0.5)
@@ -144,9 +144,9 @@ class Evaluation(unittest.TestCase):
             score = "" if index % 2 else "未通过" if index == 72 else "通过"
             rows.append(rating(f"L01-q{index}", 对照变化合理=score))
         report = ev.review(self.fixture(ev.REVIEW, *reversed(rows)))
-        self.assertEqual(report["对照组总数"], 12)
+        self.assertEqual(report["对照组总数"], 20)
         self.assertEqual(report["可对照组数"], 6)
-        self.assertEqual(report["未复核题数"], 72)
+        self.assertEqual(report["未复核题数"], 88)
         self.assertEqual(report["正例触发"]["有效数"], 12)
         self.assertIsNone(report["反例不触发"]["正确率"])
         pair = report["人工质量判定"]["对照变化合理"]
@@ -164,7 +164,7 @@ class Evaluation(unittest.TestCase):
     def test_question_catalog(self):
         with (ev.EVALS / "questions.csv").open(encoding="utf-8-sig", newline="") as file:
             rows = list(csv.DictReader(file))
-        self.assertEqual(len(rows), 84)
+        self.assertEqual(len(rows), 100)
         self.assertEqual(len({row["id"] for row in rows}), len(rows))
         self.assertEqual(len({row["question"] for row in rows}), len(rows))
         for row in rows:
@@ -174,7 +174,7 @@ class Evaluation(unittest.TestCase):
             self.assertEqual(row["should_trigger"], {"L01": "datawhale-learning-navigation",
                                                      "none": "none"}[row["skill"]])
         positive = {row["id"] for row in rows if row["skill"] == "L01"}
-        self.assertEqual(len(positive), 76)
+        self.assertEqual(len(positive), 92)
         self.assertTrue((set(ev.PAIRS) | set(ev.PAIRS.values())) <= positive)
 
 

@@ -44,7 +44,7 @@ class Distribution(unittest.TestCase):
             self.assertEqual({n: z.read(n) for n in z.namelist()}, contents(self.dist / "skills"))
             self.assertIn(f"{NAME}/scripts/plan.py", z.namelist())
             self.assertIn(f"{NAME}/scripts/roadmap.py", z.namelist())
-            self.assertEqual(len(z.namelist()), 26)
+            self.assertEqual(len(z.namelist()), 30)
             z.extractall(self.root / "unpacked")
         unpacked = self.root / "unpacked" / NAME
         md = (unpacked / "references/plan-template.md").read_text(encoding="utf-8")

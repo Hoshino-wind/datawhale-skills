@@ -20,7 +20,11 @@ if __name__ == "__main__":
 
 import learning
 import navigation
+import portfolio
+import timebox
+import adjustment
 from audit import audit, validate_audit
+from roadmap import duration_text
 
 
 MARKER = "<!-- datawhale-progress:v1"
@@ -179,6 +183,10 @@ def estimate(plan):
     validate(plan)
     weekly = Fraction(str(plan["weeklyHours"]))
     budgets = [Fraction(str(v)) for v in plan.get("weeklyBudgets", [])]
+    timing = timebox.current(plan)
+    if timing["plannedSlots"] or timing["spentMinutes"] or timing["closedMinutes"]:
+        budgets[:1] = [Fraction(timing["remainingMinutes"], 60)]
+    estimates = []
     groups = {}
     for stage in plan["stages"]:
         elapsed, n = measured(stage)
@@ -202,6 +210,11 @@ def estimate(plan):
         kind = s.get("kind", "study")
         hours, count = groups.get((s.get("paceKey"), kind), measured(s))
         work, basis = learning.workload(s, remaining, hours, count)
+        estimates.append(work)
+        bounded = timebox.workload(s, work)
+        if bounded != work:
+            basis += "，已计入连续操作下限"
+            work = bounded
         if work is None:
             unknown.append(s["id"])
         next_unit = None if remaining == 0 else s["completedUnits"] + 1
@@ -251,7 +264,8 @@ def estimate(plan):
                 thisWeekHours=display_hours((budgets or [weekly])[0]) if weekly else 0,
                 deadline=deadline, nextStep=next_step, unknown=unknown, pending=pending,
                 archivedIds=[s["id"] for s in plan.get("archivedStages", [])])
-    guard = navigation.timing_guard(plan, report)
+    report["time"] = timing
+    guard = navigation.timing_guard(plan, report, estimates)
     report["timingGuard"] = guard
     if guard:
         report["scheduledWeeks"] = None
@@ -265,6 +279,9 @@ def estimate(plan):
         findings.append(dict(code="check_time_or_route", severity="warning",
                              stage=guard["stage"], message=guard["reason"]))
     report["navigation"] = navigation.describe(plan, report)
+    if (deadline and report["navigation"].get("recovery") and deadline["status"] == "已排单元可按期完成"):
+        deadline["status"] = "待核对"
+    report["adaptation"] = adjustment.suggest(plan, report, max(0, total_hours[1] - available) if deadline else 0)
     return report
 
 
@@ -397,6 +414,7 @@ def set_calendar(plan, budgets=None, deadline=None, clear_deadline=False, advanc
     if type(advance) is not int or advance < 0:
         raise ValueError("经过的周数应为非负整数")
     if advance:
+        timebox.advance(plan, advance)
         if "weeklyBudgets" in plan:
             plan["weeklyBudgets"] = plan["weeklyBudgets"][advance:]
         if "deadlineWeeks" in plan:
@@ -459,11 +477,15 @@ def render(text, plan):
         duration = f"已排单元预计还需 {span} 周"
         if any(row["status"] == "待验收" for row in result["stages"]):
             duration += "，待验收练习另计"
-    if not result["paused"] and plan.get("weeklyBudgets"):
+    timing = result["time"]
+    if timing["plannedSlots"] or timing["spentMinutes"] or timing["closedMinutes"]:
+        duration += (f'，本周已学 {timing["spentMinutes"]} 分钟，已结束未用 {timing["closedMinutes"]} 分钟'
+                     f'，剩余 {timing["remainingMinutes"]} 分钟')
+    elif not result["paused"] and plan.get("weeklyBudgets"):
         duration += f'，本周可用 {result["thisWeekHours"]:g} 小时'
     if result["deadline"] and not result["paused"]:
         target = result["deadline"]
-        duration += f'，{target["weeks"]} 周内可用 {target["availableHours"]:g} 小时（{target["status"]}）'
+        duration += f'，{target["weeks"]} 周内可用 {duration_text(target["availableHours"])}（{target["status"]}）'
     if result["archivedIds"]:
         duration += "，已移出本期 " + "、".join(result["archivedIds"])
     if any(row["status"] == "需补练" for row in result["stages"]):
@@ -549,7 +571,7 @@ def parse_units(text):
 
 
 EDITABLE = ("title", "outcome", "resource", "unitLabels", "unitKeys", "kind",
-            "hoursPerUnit", "targets", "skills", "requires", "why", "rescue", "resume", "topics")
+            "hoursPerUnit", "targets", "skills", "requires", "why", "rescue", "resume", "topics", "alternate", "optional")
 
 
 def progress_data(plan):
@@ -613,11 +635,20 @@ def apply_feedback(plan, feedback, revision):
     navigation.check_feedback(feedback, revision, nav)
     op, note = feedback["action"], feedback["note"]
     key, unit = nav["stage"], nav["unit"]
+    if op == "mastered" and unit and "spentMinutes" in feedback:
+        task = next(s for s in plan["stages"] if s["id"] == key)
+        if feedback["spentMinutes"] < navigation.topic_at(task, unit).get("requiresMinutes", 0):
+            raise ValueError("本次用时不足以完成连续操作，请核实实际用时或只记录练习")
     if op == "time":
         updated = revised(plan, weekly=feedback["weeklyHours"])
         updated["sessionMinutes"] = feedback["sessionMinutes"]
+        if "slots" in feedback:
+            timebox.set_slots(updated, feedback["slots"])
+    elif op == "close-slot":
+        updated = copy.deepcopy(plan)
+        timebox.record(updated, close=True)
     else:
-        if op in ("blocked", "prepared"):
+        if op in ("blocked", "prepared", "progress"):
             updated = copy.deepcopy(plan)
         elif unit is not None:
             updated = revised(plan, stage=key, done_units=[unit])
@@ -626,8 +657,10 @@ def apply_feedback(plan, feedback, revision):
         stage = next(item for item in updated["stages"] if item["id"] == key)
         history = stage.setdefault("feedbackHistory", [])
         event = dict(date=datetime.date.today().isoformat(), action=op, unit=unit, note=note)
-        if not history or history[-1] != event:
+        if not history or history[-1] != event or "spentMinutes" in feedback:
             history.append(event)
+        if "spentMinutes" in feedback:
+            timebox.record(updated, feedback["spentMinutes"])
     validate(updated)
     return updated
 
@@ -643,16 +676,36 @@ def export_map(target, plan, report, source_hash=None):
         data = render_guide(plan, report, source_hash).encode("utf-8")
     else:
         data = render_map(plan, report).encode("utf-8")
+    write_new(target, data, "地图")
+
+
+def write_new(target, data, kind):
     try:
         fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError as exc:
-        raise ValueError("地图文件已存在，请另选文件名，原文件未改动") from exc
+        raise ValueError(f"{kind}文件已存在，请另选文件名，原文件未改动") from exc
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
     except OSError:
         target.unlink(missing_ok=True)
         raise
+
+
+def parse_slots(raw):
+    if raw == "default":
+        return []
+    if not re.fullmatch(r"[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*", raw):
+        raise argparse.ArgumentTypeError("按先后顺序填写每段分钟数，如 60,20,20,20，或用 default 清除")
+    return [int(n) for n in raw.split(",")]
+
+
+def read_operation(path):
+    with path.open("rb") as stream:
+        data = stream.read(8193)
+    if len(data) > 8192:
+        raise ValueError("单条地图反馈或能力档案不能超过 8 KiB")
+    return json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_fields, parse_constant=reject_constant)
 
 
 def main():
@@ -678,23 +731,34 @@ def main():
     parser.add_argument("--expect-sha256", help="仅当原文件仍与上次读取的 sourceSha256 一致时继续")
     parser.add_argument("--draft", type=Path, help="同时更新正文，传入保留原进度块的完整 Markdown 草稿")
     parser.add_argument("--session-minutes", type=int, help="每次最多能连续学习的分钟数，1–1440")
+    parser.add_argument("--slots", type=parse_slots, help="本周全部时段的分钟数，按先后排列，如 60,60，default 清除")
+    ledger = parser.add_mutually_exclusive_group()
+    ledger.add_argument("--spent-minutes", type=int, help="本次学习新增分钟数，保存需带预览版本号")
+    ledger.add_argument("--close-slot", action="store_true", help="结束当前时段，剩余分钟不计入实耗")
+    parser.add_argument("--import-profile", type=Path, help="预览跨计划能力证据，不改变单元进度")
     parser.add_argument("--feedback", type=Path, help="读取交互地图导出的单条反馈，先预览，确认后用 --save")
     export = parser.add_mutually_exclusive_group()
+    export.add_argument("--export-profile", type=Path, help="导出不含原文的能力档案到新 JSON 文件")
     export.add_argument("--guide", type=Path, help="导出离线交互导航，可下载单条反馈")
     export.add_argument("--map", type=Path, help="将已保存的计划导出为新建的离线 HTML 地图，不修改计划")
     parser.add_argument("--save", action="store_true", help="备份并保存本次进度变更")
     args = parser.parse_args()
     try:
-        target = args.guide or args.map
-        changes = (args.stage is not None or args.replan is not None or args.advance_weeks
+        target = args.guide or args.map or args.export_profile
+        log_change = args.spent_minutes is not None or args.close_slot
+        changes = (log_change or args.slots is not None or args.stage is not None or args.replan is not None or args.advance_weeks
                    or args.clear_deadline or args.budgets is not None or args.deadline_weeks is not None
                    or args.weekly is not None or args.session_minutes is not None or args.passed
                    or any(x is not None for x in (args.completed, args.done_units, args.units,
                                                   args.hours, args.review, args.note)))
         if args.audit and (args.save or target):
-            raise ValueError("--audit 是只读检查，不能与 --save 或地图导出同用")
-        if target and (args.save or args.draft or args.feedback or changes):
-            raise ValueError("地图读取已保存的计划，请将导出与其他变更分开执行")
+            raise ValueError("--audit 是只读检查，不能与 --save 或导出同用")
+        if target and (args.save or args.draft or args.feedback or args.import_profile or changes):
+            raise ValueError("导出读取已保存的计划，请与其他变更分开执行")
+        if args.import_profile and (args.feedback or changes or args.draft):
+            raise ValueError("请单独预览能力档案，不要与路线、进度或正文变更混用")
+        if log_change and args.save and not args.expect_sha256:
+            raise ValueError("记录新增时间或结束时段前请预览，保存需提供 --expect-sha256 防止重复扣时")
         if args.feedback and changes:
             raise ValueError("请先单独核对本次地图反馈，不要同时修改其他进度")
         original = args.plan.read_bytes()
@@ -712,14 +776,16 @@ def main():
         if args.session_minutes is not None:
             new["sessionMinutes"] = args.session_minutes
         if args.feedback:
-            with args.feedback.open("rb") as stream:
-                data = stream.read(8193)
-            if len(data) > 8192:
-                raise ValueError("请使用地图导出的单条反馈，文件不能超过 8 KiB")
-            feedback = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_fields,
-                                  parse_constant=reject_constant)
+            feedback = read_operation(args.feedback)
             new = apply_feedback(plan, feedback, revision)
+        if args.import_profile:
+            profile = read_operation(args.import_profile)
+            new = portfolio.apply_profile(plan, profile)
         set_calendar(new, args.budgets, args.deadline_weeks, args.clear_deadline, args.advance_weeks)
+        if args.slots is not None:
+            timebox.set_slots(new, args.slots)
+        if log_change:
+            timebox.record(new, args.spent_minutes, close=args.close_slot)
         draft = check_draft(args.draft, args.expect_sha256, plan, new) if args.draft else text
         if args.save and (base != plan or args.advance_weeks):
             if not body_lines(draft) or body_lines(draft) == body_lines(text):
@@ -731,7 +797,16 @@ def main():
         result["saved"] = False
         if args.feedback:
             result["feedbackAction"] = feedback["action"]
-        if target:
+        if args.import_profile:
+            result["profileChanges"] = portfolio.preview(plan, profile)
+        if args.export_profile:
+            if target.suffix.lower() != ".json":
+                raise ValueError("能力档案请选择新的 JSON 文件名")
+            check_route(result)
+            profile = portfolio.export_profile(plan)
+            write_new(target, json.dumps(profile, ensure_ascii=False, indent=2).encode("utf-8"), "能力档案")
+            result["profile"] = str(target)
+        elif target:
             export_map(target, plan, result, revision if args.guide else None)
             result["guide" if args.guide else "map"] = str(target)
         if args.save:

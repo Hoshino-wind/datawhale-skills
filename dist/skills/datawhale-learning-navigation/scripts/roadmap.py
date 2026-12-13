@@ -52,6 +52,22 @@ def _span(pair):
     return str(pair[0]) if pair[0] == pair[1] else f"{pair[0]}–{pair[1]}"
 
 
+def duration_text(value):
+    """Keep decimal hours for simple values. Render sub-hour remainders in minutes."""
+    bounds = value if isinstance(value, (list, tuple)) else (value, value)
+    if all(round(h, 2) == h for h in bounds):
+        return _span(bounds) + " 小时"
+    minutes = [round(h * 60) for h in bounds]
+    if minutes[1] <= 180:
+        return _span(minutes) + " 分钟"
+    labels = []
+    for amount in minutes:
+        hours, tail = divmod(amount, 60)
+        labels.append(f"{hours} 小时 {tail} 分" if hours and tail else
+                      f"{hours} 小时" if hours else f"{tail} 分钟")
+    return _span(labels)
+
+
 def _unit(stage, index):
     labels = stage.get("unitLabels", [])
     return escape(labels[index - 1]) if index <= len(labels) else f"单元 {index}"
@@ -94,7 +110,7 @@ def _stage(stage, row, number, current):
     remaining = _remaining(stage)
     if remaining:
         if row["remainingHours"]:
-            meta.append(f'还需约 {_span(row["remainingHours"])} 小时')
+            meta.append(f'还需约 {duration_text(row["remainingHours"])}')
         if row["endWeek"]:
             meta.append(f'预计第 {_span(row["endWeek"])} 周学完')
     if units is None:
@@ -184,7 +200,7 @@ def _checks(report):
             title = "、".join(map(escape, group["targets"])) or "未分配"
             if len(group["targets"]) > 1:
                 title = "共用 · " + title
-            value = _span(group["hours"]) + " 小时"
+            value = duration_text(group["hours"])
             if group["unknown"]:
                 value = value + "，另有待估任务" if group["hours"][1] else "待估"
             lines.append(f'<p class="allocation"><span>{title}</span><b>{value}</b></p>')
@@ -203,13 +219,13 @@ def _deadline(report):
         return ""
     notes = [f'剩余期限 {d["weeks"]} 周']
     if d["availableHours"] is not None:
-        notes.append(f'可用 {d["availableHours"]} 小时')
+        notes.append(f'可用 {duration_text(d["availableHours"])}')
     if d["shortfallHours"] and d["shortfallHours"][1]:
         wording = "已知部分" if report["unknown"] else "已排单元"
         if d["shortfallHours"][0] == 0:
-            notes.append(f'按{wording}的工时上限，还差 {d["shortfallHours"][1]} 小时')
+            notes.append(f'按{wording}的工时上限，还差 {duration_text(d["shortfallHours"][1])}')
         else:
-            notes.append(f'{wording}预计还缺 {_span(d["shortfallHours"])} 小时')
+            notes.append(f'{wording}预计还缺 {duration_text(d["shortfallHours"])}')
     if report["pending"] or report["unknown"]:
         notes.append("补练与复检另估" if any(r["status"] == "需补练" for r in report["stages"])
                      else "待验收或未核实的工作需另估")
@@ -218,10 +234,14 @@ def _deadline(report):
     return f'<div id="deadline" class="{tone}"><b>{heading}</b><p>{"，".join(notes)}。</p></div>'
 
 
-def _budget(plan, report):
+def _budget(plan, report, include_ledger=True):
     if report["paused"]:
         return '<p>常规时间为 0，恢复学习后再估算周数。</p>'
     content = f'<p>常规每周 {plan["weeklyHours"]} 小时</p>'
+    timing = report["time"]
+    if include_ledger and (timing["spentMinutes"] or timing["closedMinutes"]):
+        content += (f'<p>本周已学 {timing["spentMinutes"]} 分钟'
+                    f'，放弃余量 {timing["closedMinutes"]} 分钟</p>')
     budgets = plan.get("weeklyBudgets", [])
     if budgets:
         slots = "".join(f'<li>第 {n} 周 <b>{v} 小时</b></li>' for n, v in enumerate(budgets, 1))
@@ -254,7 +274,7 @@ def render_map(plan, report):
     if not step:
         time, duration = "0 小时", "已达标"
     else:
-        time = _span(work) + " 小时" if work and work[1] else "待核对"
+        time = duration_text(work) if work and work[1] else "待核对"
         if report["paused"]:
             duration = "已暂停"
         elif report["unknown"] or report.get("timingGuard"):
@@ -285,7 +305,7 @@ def render_map(plan, report):
 <small>离线只读</small></header>
 <section class="hero">{DECORATION}<h1 id="goal">{goal}</h1>
 <dl><div><dt>达标阶段</dt><dd>{passed} / {len(stages)}</dd></div>
-<div><dt>本周可用</dt><dd>{report["thisWeekHours"]} 小时</dd></div>
+<div><dt>本周可用</dt><dd>{duration_text(report["thisWeekHours"])}</dd></div>
 <div><dt>{label}</dt><dd>{time}</dd></div>
 <div><dt>{span_label}</dt><dd>{duration}</dd></div></dl></section>
 <div class="layout"><aside><div class="focus">{_next(plan, report)}</div>

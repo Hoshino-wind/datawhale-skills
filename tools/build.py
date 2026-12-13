@@ -112,7 +112,8 @@ def load_source():
     check_capabilities(cards)
     if len(LOCAL.findall(body)) != 1 or PLANNER in LOCAL.sub("", body) or PLANNER not in body:
         raise ValueError("离线脚本的说明必须放在 local-only 区块内")
-    scripts = (PLANNER, ROADMAP, "scripts/audit.py", "scripts/learning.py", "scripts/navigation.py", "scripts/guide.py")
+    scripts = (PLANNER, ROADMAP, "scripts/audit.py", "scripts/learning.py", "scripts/navigation.py", "scripts/guide.py",
+               "scripts/timebox.py", "scripts/adjustment.py", "scripts/portfolio.py", "scripts/recovery.py")
     planner = {key: read_text(SOURCE / key) for key in scripts}
     for key, source in planner.items():
         compile(source, key, "exec")

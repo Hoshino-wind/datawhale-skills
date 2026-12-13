@@ -1,7 +1,8 @@
 """Build a single actionable next step from a validated plan, without storing a second cursor."""
 import datetime
 import re
-from fractions import Fraction
+import recovery
+import timebox
 
 from roadmap import NAMES
 
@@ -26,6 +27,7 @@ def validate(plan):
             raise ValueError("起点和终点验收应为非空单行文字")
     if "sessionMinutes" in plan and not minutes(plan["sessionMinutes"]):
         raise ValueError("单次可用时间应为 1–1440 分钟的整数")
+    timebox.validate(plan)
     routes = plan.get("routes", [])
     if not isinstance(routes, list):
         raise ValueError("路线选项应为列表，已排路线放在第一项")
@@ -39,6 +41,8 @@ def validate(plan):
         names.add(route["name"].strip())
     for stage in plan["stages"] + plan.get("archivedStages", []):
         key = stage["id"]
+        if type(stage.get("optional", False)) is not bool:
+            raise ValueError(f"{key} 的 optional 必须为布尔值")
         for name in ("why", "rescue", "resume"):
             if name in stage and not line(stage[name]):
                 raise ValueError(f"{key} 的 {name} 应为非空单行文字")
@@ -62,19 +66,22 @@ def validate(plan):
         if not isinstance(history, list):
             raise ValueError(f"{key} 反馈历史应为列表")
         for entry in history:
-            if (not isinstance(entry, dict) or entry.get("action") not in ("mastered", "blocked", "prepared")
-                    or not line(entry.get("note")) or len(entry["note"]) > 240 or not line(entry.get("date"))):
+            if (not isinstance(entry, dict) or entry.get("action") not in ("mastered", "blocked", "prepared", "progress")
+                    or not (line(entry.get("note")) or (entry["action"] == "progress" and entry.get("note") == ""))
+                    or len(entry["note"]) > 240 or not line(entry.get("date"))):
                 raise ValueError(f"{key} 反馈记录无效")
             datetime.date.fromisoformat(entry["date"])
             unit = entry.get("unit")
             if "unit" not in entry or (unit is not None and (type(unit) is not int or unit < 1)):
                 raise ValueError(f"{key} 反馈中的单元无效")
 
+    recovery.validate(plan)
+
 
 def choose(plan):
     """The first entry is the scheduled path. Changing feasibility never rewrites that path."""
     routes = plan.get("routes", [])
-    available = plan.get("sessionMinutes")
+    available = max(timebox.current(plan)["slots"], default=plan.get("sessionMinutes"))
     choices = []
     for path in routes:
         required = path.get("requiresMinutes", 0)
@@ -118,39 +125,19 @@ def topic_at(s, unit):
 
 
 def remaining_minutes(plan, report):
-    if report["paused"]:
-        return 0
-    hours = (plan.get("weeklyBudgets") or [plan["weeklyHours"]])[0]
-    return min(plan.get("sessionMinutes", 1440), int(60 * Fraction(str(hours))))
+    timing = report["time"]
+    if timing["slots"]:
+        return timing["slots"][0]
+    return min(plan.get("sessionMinutes", 1440), timing["remainingMinutes"])
 
 
-def timing_guard(plan, report):
-    """An aggregate hour budget cannot prove that an uninterrupted task fits."""
+def timing_guard(plan, report, estimates):
     if not report["routeValid"] or not report["nextStep"]:
         return None
     choice, constrained = choose(plan)
     if constrained:
         return dict(stage=report["nextStep"]["stage"], reason=choice["options"][0]["reason"])
-    cap = plan.get("sessionMinutes")
-    for stage in plan["stages"]:
-        extra = set(stage.get("extraCompletedUnits", []))
-        for i, topic in enumerate(stage.get("topics", []), 1):
-            need = topic.get("requiresMinutes")
-            if not need or i <= stage["completedUnits"] or i in extra:
-                continue
-            name = topic["name"]
-            if cap is None or cap < need:
-                why = "当前连续时段尚未确认" if cap is None else f"单次只有 {cap} 分钟"
-            elif max([plan["weeklyHours"]] + plan.get("weeklyBudgets", [])) * 60 < need:
-                why = "每周可用时长不足"
-            elif report["deadline"] and not any(
-                    h * 60 >= need for h in (plan.get("weeklyBudgets", [])[:plan["deadlineWeeks"]]
-                       + ([plan["weeklyHours"]] if plan["deadlineWeeks"] > len(plan.get("weeklyBudgets", [])) else []))):
-                why = "期限内没有能容纳它的学习周"
-            else:
-                continue
-            return dict(stage=stage["id"], unit=i, reason=f"「{name}」要求连续 {need} 分钟，{why}。")
-    return None
+    return timebox.packing_guard(plan, report, estimates)
 
 
 def describe(plan, report):
@@ -205,8 +192,13 @@ def describe(plan, report):
     action = topic.get("action") or f"从「{name}」开始，选一个最小例子，写下输入、预期和实际结果。"
     load = "按本次可用时段试做，完成后记录实际用时。"
     history = s.get("feedbackHistory") or []
-    latest = history[-1]["action"] if history and history[-1]["unit"] == unit else None
-    stuck, prepared = latest == "blocked", latest == "prepared"
+    latest = next((e["action"] for e in reversed(history)
+                   if e["unit"] == unit and e["action"] != "progress"), None)
+    help_step = recovery.diagnose(s, unit)
+    stuck, prepared = bool(help_step), latest == "prepared"
+    if stuck:
+        base["recovery"] = help_step
+        rescue, resume = help_step["action"], help_step["resume"]
     if s["units"] is None:
         mode, duration = "scope", 10
         action = "对照教材目录列出实际要做的单元，先标明已经完成和仍需练习的部分。"
@@ -223,11 +215,12 @@ def describe(plan, report):
     can_master = s["units"] is not None and (unit is not None or row["remainingUnits"] == 0)
     can_block = s["units"] is not None
     guard = report.get("timingGuard")
-    locked = guard and guard.get("unit") == unit and guard["stage"] == s["id"]
+    locked = (guard and guard.get("unit") == unit and guard["stage"] == s["id"]
+              and guard.get("blocksCurrent", True))
     minimum = topic.get("requiresMinutes", 0)
     if not locked and focus and focus < minimum:
         locked = True
-        guard = dict(reason=f"本周剩余时段放不下连续 {minimum} 分钟的操作。")
+        guard = dict(reason=f"当前时段放不下连续 {minimum} 分钟的操作。")
     if reroute:
         mode, duration, can_master, can_block = "blocked", 10, False, False
         action = "先核对约束，再决定是否换路。保留当前章节和已完成记录。"
@@ -265,12 +258,22 @@ def describe(plan, report):
         can_master = False
     if guard and guard["reason"] not in load and focus:
         load = guard["reason"] + load
+    if locked and focus and len(report["time"]["slots"]) > 1 and not reroute:
+        nxt = next((i for i, n in enumerate(report["time"]["slots"][1:], 2) if n >= minimum), None)
+        if nxt:
+            load += f"剩余第 {nxt} 段可以容纳完整操作。"
+            if not base["canPrepare"]:
+                action = "保留输入和配置，当前时段结束后再继续。"
     if prepared:
         position += " · 已完成准备"
         if mode == "learn":
             action = "沿用上次准备的样例。" + action
     if stuck:
         position += " · 已记录卡点"
+    elif history and history[-1]["unit"] == unit and history[-1]["action"] == "progress":
+        position += " · 已记录练习用时"
+        if mode == "learn" and duration:
+            action = "从上次保存的位置继续。" + action
     return dict(base, mode=mode, current=name, action=action, minutes=duration, check=check,
                 rescue=rescue, resume=resume, load=load, canMaster=can_master, canBlock=can_block)
 
@@ -290,6 +293,17 @@ def check_feedback(obj, source, nav):
         value = obj.get("weeklyHours")
         if type(value) not in (int, float) or not 0 <= value <= 168 or not minutes(obj.get("sessionMinutes")) or note != "":
             raise ValueError("调整时间需填写每周 0–168 小时和单次 1–1440 分钟")
+        if "slots" in obj:
+            timebox.check_slots(obj["slots"])
+            fields.add("slots")
+    elif action == "close-slot":
+        if note != "":
+            raise ValueError("结束时段无需附加说明")
+    elif action == "progress":
+        if not nav["stage"] or "spentMinutes" not in obj:
+            raise ValueError("仅记录学习需要当前阶段和本次实际用时")
+        if note != "" and (not line(note) or len(note) > 240 or note.strip() != note):
+            raise ValueError("学习记录请使用不超过 240 字的单行文字")
     elif action in ("mastered", "blocked", "prepared"):
         permission = {"mastered": "canMaster", "blocked": "canBlock", "prepared": "canPrepare"}
         if not nav[permission[action]]:
@@ -298,5 +312,9 @@ def check_feedback(obj, source, nav):
             raise ValueError("请用 1–240 字的单行文字记录证据或卡点")
     else:
         raise ValueError("不支持的反馈类型")
+    if action in ("progress", "mastered", "blocked", "prepared") and "spentMinutes" in obj:
+        if not minutes(obj["spentMinutes"]):
+            raise ValueError("本次实际用时应为 1–1440 整分钟")
+        fields.add("spentMinutes")
     if set(obj) != fields:
         raise ValueError("反馈字段缺失或有额外字段")

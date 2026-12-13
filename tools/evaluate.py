@@ -12,7 +12,7 @@ from pathlib import Path
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 TRIAL = ("匿名编号", "首周独立产出", "四周迁移验证", "原估下限小时", "原估上限小时", "同范围实耗小时")
 REVIEW = ("id", "实际触发", "目标匹配", "前置合理", "无重复学习", "预算可行", "下一步可执行", "验收匹配", "对照变化合理")
-PAIRS = {f"L01-q{end}": f"L01-q{end-1}" for end in (48, 50, 56, 58, 60, 62, 66, 68, 70, 72, 74, 76)}
+PAIRS = {f"L01-q{end}": f"L01-q{end-1}" for end in (48, 50, 56, 58, 60, 62, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92)}
 
 
 def records(path, fields):
